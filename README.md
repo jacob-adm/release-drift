@@ -22,8 +22,9 @@ block or quarantine anything; what to do with a record is up to you, for example
 check in CI. There is no AI and no scoring: the same inputs always give byte-identical output.
 
 It is one of six audit tools that print the same result format with `--audit-json`.
-[suite-gate](https://github.com/jacob-adm/suite-gate) runs them together and gives one verdict per
-branch, as a command, a GitHub Action or an MCP server for coding agents.
+[suite-gate](https://github.com/jacob-adm/suite-gate) runs four of them (git-surface, trust-path,
+release-drift and git-overlap) and gives one verdict per branch, as a command or a GitHub Action.
+Its MCP server lets a coding agent run the installed tools.
 
 ## Example output
 
