@@ -6,6 +6,7 @@ content-sensitive finding is reported as "changed" by `diff` when the file it
 sits in changes; the others are compared by their detail only.
 """
 
+import base64
 import hashlib
 import json
 import re
@@ -22,6 +23,14 @@ _URL = re.compile(r"(?ai)\b(?:https?|wss?|ftp)://")
 _PORT = re.compile(r":[0-9]{1,5}")
 _BLOB = re.compile(rb"[A-Za-z0-9+/_-]{%d,}={0,2}" % BLOB_MIN)
 _HEX = re.compile(rb"[0-9A-Fa-f]+")
+
+SOURCE_MAP_FILES = (".js", ".cjs", ".mjs", ".css")
+_SOURCE_MAP = re.compile(rb"(//|/\*)[#@] sourceMappingURL=data:application/json;(?:charset=utf-8;)?"
+                         rb"base64,([A-Za-z0-9+/]+={0,2})\s*(\*/)?")
+# Key -> type of its value (or of the list's items) in a version 3 source map.
+_SOURCE_MAP_TEXT = ("file", "sourceRoot", "mappings", "debugId")
+_SOURCE_MAP_LISTS = {"sources": str, "sourcesContent": str, "names": str,
+                     "ignoreList": int, "x_google_ignoreList": int}
 
 
 def native_format(data):
@@ -229,16 +238,63 @@ def url_hosts(data):
         yield host.encode("utf-8").lower().decode("utf-8")
 
 
+def _is_source_map(doc):
+    """True if DOC is a version 3 source map with no key the format does not have."""
+    if not isinstance(doc, dict) or doc.get("version") != 3:
+        return False
+    if not isinstance(doc.get("mappings"), str) or not isinstance(doc.get("sources"), list):
+        return False
+    for key, value in doc.items():
+        if key in _SOURCE_MAP_LISTS:
+            if not isinstance(value, list) or not all(
+                    item is None or isinstance(item, _SOURCE_MAP_LISTS[key]) for item in value):
+                return False
+        elif key in _SOURCE_MAP_TEXT:
+            if value is not None and not isinstance(value, str):
+                return False
+        elif key != "version":
+            return False
+    return True
+
+
+def inline_source_map(path, data):
+    """(offset of the encoded text, decoded bytes) of the source map comment that is the last
+    line of a JavaScript or CSS file, or None. Anything else is left to be reported as a blob:
+    a comment further up can be inside a function, and code can read it with toString()."""
+    if not path.lower().endswith(SOURCE_MAP_FILES):
+        return None
+    end = len(data.rstrip())
+    start = data.rfind(b"\n", 0, end) + 1
+    match = _SOURCE_MAP.fullmatch(data, start, end)
+    if match is None or (match.group(1) == b"/*") != (match.group(3) is not None):
+        return None
+    try:
+        decoded = base64.b64decode(match.group(2), validate=True)
+        doc = json.loads(decoded.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return None
+    return (match.start(2), decoded) if _is_source_map(doc) else None
+
+
+def _encoded(blob):
+    """The DETAIL of one encoded string."""
+    return "%s len=%d sha256=%s" % ("hex" if _HEX.fullmatch(blob) else "base64", len(blob),
+                                    hashlib.sha256(blob).hexdigest()[:16])
+
+
 def strings(artifact):
-    """URL hosts and long encoded blobs, as (category, path, detail) tuples."""
+    """URL hosts, long encoded blobs and inline source maps, as (category, path, detail) tuples."""
     out = set()
     for path, data in artifact.files.items():
         for host in url_hosts(data):
             out.add(("url-host", path, host))
+        offset, decoded = inline_source_map(path, data) or (None, b"")
         for match in _BLOB.finditer(data):
-            blob = match.group(0)
-            kind = "hex" if _HEX.fullmatch(blob) else "base64"
-            digest = hashlib.sha256(blob).hexdigest()[:16]
-            out.add(("blob", path, "%s len=%d sha256=%s" % (kind, len(blob), digest)))
+            category = "source-map" if match.start() == offset else "blob"
+            out.add((category, path, _encoded(match.group(0))))
+        # A map's own mappings have a separator every few characters, so a long run inside the
+        # decoded map is data that something put there.
+        for match in _BLOB.finditer(decoded):
+            out.add(("blob", path, _encoded(match.group(0))))
     return sorted(out)
 

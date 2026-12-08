@@ -62,7 +62,8 @@ To see only the findings of `diff`, leave out the `file` records: `grep -v '^fil
 | `native` | any file starting with an ELF, Mach-O, PE or WebAssembly header | `ELF`, `Mach-O`, `PE` or `WebAssembly` |
 | `link` | a symbolic or hard link member | its target |
 | `url-host` | any file containing `http://`, `https://`, `ws://`, `wss://` or `ftp://` | the host (and port) as found, with ASCII letters lower-cased; a host is a run of letters and digits of any script, combining marks and `._~%-`, so it never holds a control character, and it is not converted to or from punycode (`xn--`) |
-| `blob` | any run of 200 or more characters from `A-Za-z0-9+/_-` (plus `=` padding) | `base64` or `hex`, its length and the first 16 hex digits of its SHA-256 |
+| `blob` | any run of 200 or more characters from `A-Za-z0-9+/_-` (plus `=` padding), also inside a decoded `source-map` | `base64` or `hex`, its length and the first 16 hex digits of its SHA-256 |
+| `source-map` | `.js`, `.cjs`, `.mjs` and `.css`: a base64 `sourceMappingURL=data:application/json` comment that is the whole last line of the file and decodes to a version 3 source map with only the format's own keys; any other is a `blob` | as for `blob` |
 | `provenance` | `provenance` and `lockfile` only: the registry's record of how a release was published | see [provenance](#provenance) |
 
 ### Exit status
@@ -73,8 +74,9 @@ To see only the findings of `diff`, leave out the `file` records: `grep -v '^fil
 | 1 | one or more findings |
 | 2 | error: an unreadable or unsafe artifact, a git failure, a bad argument or a failed download |
 
-A finding is any record of `diff` other than a plain `file` record or a `url-host` record: a new
-or changed execution surface, a new dependency or a new blob. A new URL host is printed but does not
+A finding is any record of `diff` other than a `file`, `url-host` or `source-map` record: a new
+or changed execution surface, a new dependency or a new blob. A new inline source map is printed but
+is not a finding, because it changes whenever its file does. A new URL host is printed but does not
 set the exit status on its own, because ordinary releases add links often (in the measurement in
 [Findings on ordinary releases](noise.md), 26 of 199 ordinary updates had no other record). Every record of `source` is a finding, because each names a
 file of the artifact that is not, as it is, in the tag. So `diff` between two releases that only
@@ -175,12 +177,12 @@ outputs. For an sdist that adds a `.pth` file with an import line
 Each finding has:
 
 - `rule`: `release-drift.CATEGORY.STATUS`, for example `release-drift.npm-script.added`.
-- `severity`: `info` for a record that does not set exit status 1 (a `file` or `url-host` record
-  of `diff`, a pair named by `--informational`, and the `package` records of `lockfile`).
+- `severity`: `info` for a record that does not set exit status 1 (a `file`, `url-host` or
+  `source-map` record of `diff`, a pair named by `--informational`, and the `package` records of `lockfile`).
   Otherwise fixed by the category, never by what the file contains: `high` for `build`,
   `npm-script`, `provenance`, `pth`, `pyc-only` and `startup`, which run code at install or start
   or show a change in who publishes; `medium` for `blob`, `dependency`, `link`, `native`, and, in
-  `source`, `file` and `url-host`.
+  `source`, `file`, `source-map` and `url-host`.
 - `message`: one sentence from the record, for example `New install script in package.json:
   postinstall=node setup.js` or `File extra.py is not in v1.0`; for `lockfile`, it starts with
   the package and its versions, for example `demo 1.0 -> 1.1: `.
@@ -210,7 +212,7 @@ including a usage error such as `--json` with `--audit-json`, gives no findings,
 - `dependency`: `added` when NEW installs a name OLD does not, compared by DETAIL only, so a new
   version of an existing dependency is not reported. A new dependency carries its own install
   scripts and code, which release-drift sees only when that package is compared itself.
-- `url-host` and `blob`: `added` when the host or blob does not appear anywhere in OLD; one record
+- `url-host`, `blob` and `source-map`: `added` when the DETAIL does not appear anywhere in OLD; one record
   for each file of NEW it appears in.
 - Surfaces that NEW drops are not reported, apart from the `file removed` record.
 
@@ -228,7 +230,7 @@ as they are, in the tree of REF in the git repository at DIR.
 - STATUS is `not-in-tag` (no file at that path) or `differs` (a file, but different bytes, or a
   link where the repository has a file or the reverse). Contents are compared by git blob id, so
   the comparison works with SHA-1 and SHA-256 repositories.
-- For each reported file, its execution surfaces, URL hosts and blobs are reported with the same
+- For each reported file, its execution surfaces, URL hosts, blobs and source maps are reported with the same
   STATUS.
 - Files that packaging tools generate are not reported; [Source comparison](source-comparison.md)
   lists them and why each is accepted.

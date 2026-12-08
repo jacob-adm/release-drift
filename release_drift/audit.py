@@ -18,18 +18,18 @@ SEVERITY = {
     "build": "high", "npm-script": "high", "provenance": "high", "pth": "high",
     "pyc-only": "high", "startup": "high",
     "blob": "medium", "dependency": "medium", "file": "medium", "link": "medium",
-    "native": "medium", "url-host": "medium",
+    "native": "medium", "source-map": "medium", "url-host": "medium",
 }
 
 NOUN = {
     "blob": "encoded string", "build": "build script or build section",
     "dependency": "dependency", "file": "file", "link": "link", "native": "native binary",
     "npm-script": "install script", "pth": ".pth file", "pyc-only": "compiled file without source",
-    "startup": "start-up module", "url-host": "URL host",
+    "source-map": "inline source map", "startup": "start-up module", "url-host": "URL host",
 }
 
 # Surfaces found inside a file, named "in PATH"; the others are the file itself.
-_IN_FILE = ("blob", "build", "dependency", "npm-script", "url-host")
+_IN_FILE = ("blob", "build", "dependency", "npm-script", "source-map", "url-host")
 
 # What a .pth file does when it is in site-packages (its DETAIL).
 _PTH = {

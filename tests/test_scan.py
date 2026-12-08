@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 import base64
+import json
 import unittest
 
 from release_drift.archive import NPM, SDIST, WHEEL, Artifact
@@ -114,6 +115,59 @@ class Strings(unittest.TestCase):
                                  ("url-host", "a.py", "ok.test")])
         blobs = sorted(f[2].split(" ")[0] + " " + f[2].split(" ")[1] for f in found if f[0] == "blob")
         self.assertEqual(blobs, ["base64 len=%d" % len(blob), "hex len=240"])
+
+    def source_map(self, **changes):
+        """An inline source map comment; a key set to None is left out."""
+        doc = {"version": 3, "sources": ["../lib/a.js"], "names": [], "mappings": "AAAA;AACA,SAAS" * 9,
+               "sourcesContent": ["export const a = 1; // words, not data\n" * 9]}
+        doc.update(changes)
+        doc = {k: v for k, v in doc.items() if v is not None}
+        return (b"//# sourceMappingURL=data:application/json;charset=utf-8;base64,"
+                + base64.b64encode(json.dumps(doc).encode()))
+
+    def found(self, data, path="dist/a.js"):
+        return [(f[0], f[2].split(" ")[0]) for f in strings(art(NPM, {path: data}))]
+
+    def test_inline_source_map_is_its_own_category(self):
+        comment = self.source_map()
+        want = [("source-map", "base64")]
+        self.assertEqual(self.found(b"f();\n" + comment + b"\n"), want)
+        self.assertEqual(self.found(b"f();\r\n" + comment + b"\r\n\r\n"), want)
+        self.assertEqual(self.found(b"f();\n" + comment.replace(b"charset=utf-8;", b"")), want)
+        self.assertEqual(self.found(b"a{}\n/*" + comment[2:] + b" */\n", "a.css"), want)
+
+    def test_what_only_looks_like_a_source_map_is_a_blob(self):
+        blob = [("blob", "base64")]
+        comment = self.source_map()
+        payload = base64.b64encode(bytes(range(256)) * 2)
+        cases = {
+            "not JSON": b"f();\n//# sourceMappingURL=data:application/json;base64," + payload,
+            "wrong version": b"f();\n" + self.source_map(version=2),
+            "no mappings": b"f();\n" + self.source_map(mappings=None),
+            "extra key": b"f();\n" + self.source_map(run="x"),
+            "sources not text": b"f();\n" + self.source_map(sources=[{"a": 1}]),
+            "code after it": b"f();\n" + comment + b"\nrun();\n",
+            "in a function, whose toString() returns it": b"function f() {\n" + comment + b"\n}\n",
+            "in a string": b"var s = '" + comment + b"';\n",
+            "after code on the line": b"f(); " + comment,
+        }
+        for name, data in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.found(data), blob)
+        self.assertEqual(self.found(b"x\n" + comment, "a.py"), blob)
+
+    def test_encoded_string_inside_a_source_map_is_still_a_blob(self):
+        payload = base64.b64encode(bytes(range(256)) * 2).decode()
+        want = [("blob", "base64"), ("source-map", "base64")]
+        for changes in ({"sourcesContent": ["x = '%s'" % payload]}, {"mappings": payload.rstrip("=")},
+                        {"names": [payload]}):
+            with self.subTest(sorted(changes)):
+                self.assertEqual(self.found(b"f();\n" + self.source_map(**changes)), want)
+
+    def test_encoded_string_beside_a_source_map_is_still_a_blob(self):
+        payload = base64.b64encode(bytes(range(256)) * 2)
+        self.assertEqual(self.found(b"x = '" + payload + b"';\n" + self.source_map()),
+                         [("blob", "base64"), ("source-map", "base64")])
 
     def test_non_ascii_hosts_are_kept_whole(self):
         text = ("a = 'https://ex\u00e4mple.com/'\n"
