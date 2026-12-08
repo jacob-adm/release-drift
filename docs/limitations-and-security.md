@@ -54,6 +54,11 @@ release-drift lists facts about files. It does not decide whether a package is m
   it fired for 34 of 100 malicious ones and 12 of 100 ordinary ones.
 - URL hosts are found only in plain text: a URL built at run time, encoded or compressed is not
   seen. Blobs shorter than 200 characters are not reported.
+- The text in an inline source map is not read as code. A valid map that carries plain source text
+  for another file to load and run is a `source-map` record, which is not a finding of `diff`.
+  Encoded strings of 200 or more characters inside the map are reported as `blob`.
+- Source maps in the middle of a file, as in a bundle made by joining files, are reported as `blob`:
+  a comment inside a function can be read by the code around it.
 - Files are read as UTF-8: a host in another encoding ends at its first byte that is not
   UTF-8. A host written in punycode (`xn--`) and the same host written in Unicode count as two
   hosts.

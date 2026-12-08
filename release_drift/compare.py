@@ -80,8 +80,9 @@ def diff(old, new):
 
 # Records diff prints but that do not set exit status 1. A new URL host is common in
 # ordinary releases (links in documentation and changelogs, docs/noise.md) and is
-# reported for a reader to see; it is not a finding on its own.
-INFORMATIONAL = ("file", "url-host")
+# reported for a reader to see; it is not a finding on its own. An inline source map changes
+# whenever its file does; an encoded string inside one is still a blob.
+INFORMATIONAL = ("file", "source-map", "url-host")
 
 
 # Records that can be printed without failing (--informational): a native file or a
@@ -95,7 +96,7 @@ OPTIONAL_INFORMATIONAL = {"native-changed": ("native", "changed"),
 
 def is_finding(command, record, quiet=()):
     """A finding sets exit status 1. For diff, every record except a plain file
-    record, a new URL host, or a (category, status) pair in QUIET; for source,
+    record, a new URL host or source map, or a (category, status) pair in QUIET; for source,
     every record, since each names a file not in the tag."""
     if command == "source":
         return True

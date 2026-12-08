@@ -237,7 +237,7 @@ class Units(unittest.TestCase):
 
     def test_every_category_has_a_severity(self):
         for cat in ("blob", "build", "dependency", "file", "link", "native", "npm-script",
-                    "provenance", "pth", "pyc-only", "startup", "url-host"):
+                    "provenance", "pth", "pyc-only", "source-map", "startup", "url-host"):
             self.assertIn(audit.SEVERITY[cat], ("high", "medium"))
 
     def test_messages(self):
@@ -247,6 +247,8 @@ class Units(unittest.TestCase):
             (("dependency", "added", "PKG-INFO", "Requires-Dist evil-pkg"),
              "New dependency in PKG-INFO: Requires-Dist evil-pkg"),
             (("blob", "added", "x.js", "base64 400 ab12"), "New encoded string in x.js: base64 400 ab12"),
+            (("source-map", "added", "x.js", "base64 len=400 sha256=ab12"),
+             "New inline source map in x.js: base64 len=400 sha256=ab12"),
             (("native", "changed", "a.so", "ELF"), "Changed native binary a.so: ELF"),
             (("startup", "added", "sitecustomize.py", "sitecustomize.py"),
              "New start-up module sitecustomize.py"),
