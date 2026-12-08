@@ -160,7 +160,7 @@ outputs. For an sdist that adds a `.pth` file with an import line
   },
   "tool": {
     "name": "release-drift",
-    "version": "0.7.0"
+    "version": "0.8.0"
   }
 }
 ```
