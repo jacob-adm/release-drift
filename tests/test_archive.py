@@ -203,6 +203,66 @@ class Directories(TempCase):
         self.assertIn(b"file\tadded\textra.py", out)
 
 
+class DownloadDirectories(TempCase):
+    """A directory as `fetch` fills it: package archives, not an unpacked artifact."""
+
+    def folder(self, name):
+        os.mkdir(self.path(name))
+        return self.path(name)
+
+    def sdist(self, folder, version, setup):
+        return write_tar(os.path.join(folder, "demo-%s.tar.gz" % version), {
+            "demo-%s/PKG-INFO" % version: b"Name: demo\n", "demo-%s/setup.py" % version: setup})
+
+    def test_diff_of_two_download_directories_matches_diff_of_their_archives(self):
+        old_file = self.sdist(self.folder("old"), "1.0", b"setup()\n")
+        new_file = self.sdist(self.folder("new"), "1.1", b"import os\nsetup()\n")
+        files = run_cli("diff", old_file, new_file)
+        folders = run_cli("diff", self.path("old"), self.path("new"))
+        self.assertEqual(folders, files)
+        self.assertEqual(folders[0], 1)
+        self.assertIn(b"build\tchanged\tsetup.py\tsetup.py\n", folders[1])
+
+    def test_directory_holding_one_wheel_or_npm_tarball_reads_as_that_archive(self):
+        whl = write_zip(os.path.join(self.folder("w"), "demo-1.0-py3-none-any.whl"),
+                        wheel_files("1.0"))
+        art = read_artifact(self.path("w"))
+        self.assertEqual((art.kind, art.files), (WHEEL, read_artifact(whl).files))
+        write_tar(os.path.join(self.folder("n"), "demo-1.0.0.tgz"),
+                  {"package/package.json": b"{}", "package/index.js": b""})
+        art = read_artifact(self.path("n"))
+        self.assertEqual((art.kind, sorted(art.files)), (NPM, ["index.js", "package.json"]))
+
+    def test_directory_holding_several_archives_is_refused(self):
+        old = self.folder("old")
+        for tag in ("cp39-cp39-manylinux_2_17_x86_64", "py3-none-any"):
+            write_zip(os.path.join(old, "demo-1.0-%s.whl" % tag), wheel_files("1.0"))
+        new = self.sdist(self.folder("new"), "1.1", b"setup()\n")
+        with self.assertRaisesRegex(ArtifactError, "holds 2 package archives"):
+            read_artifact(old)
+        code, out, err = run_cli("diff", old, new)
+        self.assertEqual((code, out), (2, b""))
+        self.assertIn(b"demo-1.0-cp39-cp39-manylinux_2_17_x86_64.whl, demo-1.0-py3-none-any.whl",
+                      err)
+        self.assertIn(b"give the one to compare as a file", err)
+
+    def test_archive_beside_other_files_is_refused(self):
+        folder = self.folder("d")
+        self.sdist(folder, "1.0", b"setup()\n")
+        with open(os.path.join(folder, ".DS_Store"), "wb") as fh:
+            fh.write(b"x")
+        with self.assertRaisesRegex(ArtifactError, "demo-1.0.tar.gz and other files"):
+            read_artifact(folder)
+
+    def test_unpacked_artifact_holding_an_archive_reads_as_before(self):
+        folder = self.folder("demo-1.0")
+        with open(os.path.join(folder, "PKG-INFO"), "wb") as fh:
+            fh.write(b"x")
+        write_zip(os.path.join(folder, "data.zip"), {"a": b""})
+        art = read_artifact(folder)
+        self.assertEqual((art.kind, sorted(art.files)), (SDIST, ["PKG-INFO", "data.zip"]))
+
+
 class MacMetadata(TempCase):
     def test_metadata_file_beside_the_top_directory_is_kept_as_a_file(self):
         art = read_artifact(write_tar(self.path("demo-1.0.tar.gz"), {

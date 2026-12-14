@@ -135,8 +135,11 @@ file	changed	test_six.py	-
 1
 ```
 
-`fetch` downloads the sdist and prints the path it saves. In the diff, no file was added and no new
-start-up hook, install script, binary or URL host appeared. The exit status is 1 because
+`fetch` downloads the sdist and prints the path it saves. `release-drift diff old new` gives the
+same output, because a directory that holds nothing but one archive is read as that archive; a
+directory with several, as `fetch --type wheel` leaves it, is an error that asks for one file.
+In the diff, no file was added and no new start-up hook, install script, binary or URL host
+appeared. The exit status is 1 because
 `setup.py`, which runs when the sdist is built, changed: `build changed setup.py` is a finding.
 The `file changed` records are listed but are not findings; the two wheels of the same versions,
 in which no build script runs, give exit 0. Then check the release against its tag:
