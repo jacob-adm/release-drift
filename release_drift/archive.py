@@ -196,9 +196,39 @@ def _strip_top(names_files, names_links):
     return files, links
 
 
+_ARCHIVES = (".whl", ".zip", ".egg", ".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz")
+_ROOT_FILES = ("PKG-INFO", "setup.py", "pyproject.toml", "package.json")
+
+
+def _archive_in(directory):
+    """The archive a download directory holds, as `fetch` leaves it, or None when the
+    directory is an unpacked artifact. Comparing a directory of archives as a listing of
+    archive files would hide what changed inside them, so any other mix is an error."""
+    names = sorted(os.listdir(directory))
+    if any(n in _ROOT_FILES or n.endswith(".dist-info") for n in names):
+        return None
+    archives = [n for n in names if n.lower().endswith(_ARCHIVES)
+                and stat.S_ISREG(os.lstat(os.path.join(directory, n)).st_mode)]
+    if not archives:
+        return None
+    if len(archives) > 1:
+        shown = ", ".join(archives[:3]) + (", ..." if len(archives) > 3 else "")
+        raise ArtifactError("%s holds %d package archives (%s); give the one to compare as a file"
+                            % (directory, len(archives), shown))
+    if len(names) > 1:
+        raise ArtifactError("%s holds %s and other files; give the archive to compare as a file"
+                            % (directory, archives[0]))
+    return os.path.join(directory, archives[0])
+
+
 def read_artifact(path, limits=(MAX_MEMBERS, MAX_MEMBER_BYTES, MAX_TOTAL_BYTES)):
-    """Read a .whl, .zip, .tar.gz, .tgz (or other tar) artifact, or the
-    directory one was unpacked into, into an Artifact."""
+    """Read a .whl, .zip, .tar.gz, .tgz (or other tar) artifact, the directory
+    one was unpacked into, or a directory holding nothing but the archive, into
+    an Artifact."""
+    if os.path.isdir(path):
+        inner = _archive_in(path)
+        if inner:
+            return read_artifact(inner, limits)
     reader = _Reader(limits)
     lower = path.lower()
     unpacked = os.path.isdir(path)

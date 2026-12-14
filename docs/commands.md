@@ -27,6 +27,15 @@ is read from inside that directory, like the archive. It is a wheel when it hold
 `.dist-info` directory, and otherwise its kind is decided as above. Symbolic links in it are
 recorded, not followed, and one that points outside the directory is an error.
 
+A directory that holds nothing but one archive file, as `fetch` leaves it, is read as that
+archive, so `release-drift diff old new` on two directories `fetch` filled gives the same output
+as `diff` on the two files. An archive file is a regular file named `*.whl`, `*.zip`, `*.egg`,
+`*.tar`, `*.tgz`, `*.tar.gz`, `*.tar.bz2` or `*.tar.xz`. A directory with more than one archive
+file (`fetch --type wheel` or `--type all`), or with one beside anything else, is an error
+(exit 2) that names the archives: give the one to compare as a file. A directory with
+`PKG-INFO`, `setup.py`, `pyproject.toml`, `package.json` or a `*.dist-info` directory at its top
+is an unpacked artifact, read as above, whatever archives it holds. The same applies to `source`.
+
 ## Output
 
 One record per line, four TAB-separated fields:
