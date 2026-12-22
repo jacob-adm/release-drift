@@ -66,6 +66,8 @@ def message(row, ref=None):
     if cat == "provenance":
         return _PROVENANCE.get(status, "Provenance " + status + ": %s") % detail
     noun = NOUN.get(cat, cat)
+    if cat == "startup" and path.endswith(".start"):
+        noun = "start-up file"
     where = "" if path == "-" else " " + path
     if status == "not-in-tag":
         text = "%s%s is not in %s" % (noun.capitalize(), where, ref)

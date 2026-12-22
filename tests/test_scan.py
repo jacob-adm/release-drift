@@ -25,6 +25,7 @@ class Surfaces(unittest.TestCase):
         found = cats(surfaces(art(WHEEL, {
             "evil.pth": b"import x\n",
             "sitecustomize.py": b"",
+            "evil.start": b"pkg:run\n",
             "pkg/__pycache__/m.cpython-312.pyc": b"",
             "pkg/n.pyc": b"",
             "pkg/n2.py": b"",
@@ -37,6 +38,7 @@ class Surfaces(unittest.TestCase):
             ("pth", "evil.pth", "import"),
             ("pyc-only", "pkg/__pycache__/m.cpython-312.pyc", "no .py source"),
             ("pyc-only", "pkg/n.pyc", "no .py source"),
+            ("startup", "evil.start", "evil.start"),
             ("startup", "sitecustomize.py", "sitecustomize.py"),
         ])
 

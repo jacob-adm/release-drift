@@ -188,7 +188,8 @@ def surfaces(artifact):
         base = path.rsplit("/", 1)[-1]
         if base.endswith(".pth"):
             out.append(("pth", path, pth_detail(data), True))
-        if base in STARTUP_MODULES:
+        # Python 3.15 and later run the entry points a .start file names (PEP 829).
+        if base in STARTUP_MODULES or base.endswith(".start"):
             out.append(("startup", path, base, True))
         if artifact.kind == SDIST and path in BUILD_SCRIPTS:
             out.append(("build", path, path, True))

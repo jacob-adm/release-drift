@@ -75,6 +75,13 @@ class Diff(TempCase):
         self.assertIn(("release-drift.url-host.added", "info",
                        "New URL host in demo/links.py: example.invalid"), got)
 
+    def test_new_start_file_is_a_finding(self):
+        old, new = self.wheels({"demo.start": b"demo.core:run\n"})
+        code, out, _ = run_cli("diff", "--audit-json", old, new)
+        self.assertEqual(code, 1)
+        self.assertIn(("release-drift.startup.added", "high", "New start-up file demo.start"),
+                      summary(check(self, code, out)))
+
     def test_only_info_exits_0(self):
         old, new = self.wheels({})
         code, out, _ = run_cli("diff", "--audit-json", old, new)

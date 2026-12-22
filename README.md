@@ -71,8 +71,8 @@ pip installs `release-drift` as a console script. Without installing, it runs fr
 2. **Read them without unpacking.** Each artifact is read into memory. Absolute paths, `..`,
    links leading outside the archive, device files and oversized members are refused; nothing
    from the artifact is written to disk and nothing is run.
-3. **Find the execution surfaces.** `.pth` files, `sitecustomize.py`, `setup.py` and build
-   backends, npm `preinstall`, `install`, `postinstall` and `prepare` scripts, `.pyc` files
+3. **Find the execution surfaces.** `.pth` and `.start` files, `sitecustomize.py`, `setup.py` and
+   build backends, npm `preinstall`, `install`, `postinstall` and `prepare` scripts, `.pyc` files
    without source, native binaries (ELF, Mach-O, PE, WebAssembly) and links; also URL hosts and
    long base64 or hex strings.
 4. **Compare.** `diff` lists the files added, removed or changed between two releases, and the
