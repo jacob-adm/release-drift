@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import json
 import os
 import tarfile
 import zipfile
@@ -127,6 +128,30 @@ class ReadArtifact(TempCase):
         code, out, err = run_cli("diff", path, path)
         self.assertEqual((code, out), (2, b""))
         self.assertNotIn(b"Traceback", err)
+
+    def assert_refused(self, reason, *args):
+        """Exit 2 with one line on standard error, and one audit result with --audit-json."""
+        code, out, err = run_cli("diff", *args)
+        self.assertEqual((code, out), (2, b""))
+        self.assertRegex(err, rb"\Arelease-drift: error: [^\n]*" + reason + rb"[^\n]*\n\Z")
+        code, out, err = run_cli("diff", "--audit-json", *args)
+        doc = json.loads(out)
+        self.assertEqual((code, doc["exit"], doc["findings"], len(doc["errors"])), (2, 2, [], 1))
+        self.assertNotIn(b"Traceback", err)
+
+    def test_zip_name_marked_utf8_that_is_not_is_refused(self):
+        good = write_zip(self.path("demo-1.0-py3-none-any.whl"), wheel_files("1.0"))
+        bad = write_zip(self.path("demo-1.1-py3-none-any.whl"), {"demo/a\u00e9.py": b""})
+        with open(bad, "rb") as fh:
+            data = fh.read()
+        with open(bad, "wb") as fh:
+            fh.write(data.replace("a\u00e9".encode("utf-8"), b"a\xff\xfe"))
+        self.assert_refused(b"utf-8", good, bad)
+
+    def test_deeply_nested_package_json_is_refused(self):
+        good = write_tar(self.path("demo-1.0.tgz"), {"package/package.json": b"{}"})
+        bad = write_tar(self.path("demo-1.1.tgz"), {"package/package.json": b"[" * 200000})
+        self.assert_refused(b"package.json is nested too deeply", good, bad)
 
     def test_garbage_is_an_error(self):
         path = self.path("x.tar.gz")
