@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: python -m pip install release-drift==0.9.0
+      - run: python -m pip install release-drift==0.10.0
       - name: Compare upgraded packages
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -62,7 +62,7 @@ repos:
       - id: release-drift
         name: release-drift lockfile
         language: python
-        additional_dependencies: [release-drift==0.9.0]
+        additional_dependencies: [release-drift==0.10.0]
         files: (^|/)(package-lock\.json|npm-shrinkwrap\.json|uv\.lock|poetry\.lock|requirements[^/]*\.txt)$
         entry: >-
           sh -c 'status=0; for f in "$@"; do
@@ -74,7 +74,7 @@ repos:
 
 ## Tested
 
-Tested on 17 December 2026 with release-drift 0.9.0: the two `run` steps of the workflow, copied
+Tested on 22 December 2026 with release-drift 0.10.0: the two `run` steps of the workflow, copied
 from this page, in a Linux container with Python 3.13, on a branch for each change. The complete
 workflow was last run on GitHub on 27 November 2026, with release-drift 0.7.0 and the same results.
 
@@ -87,7 +87,7 @@ workflow was last run on GitHub on 27 November 2026, with release-drift 0.7.0 an
 A new install script is the record that caught Cline 2.3.0 and plain-crypto-js 4.2.1 in the replays.
 Those releases, and the other replayed attacks, are no longer on npm or PyPI, so a workflow cannot
 download them; `tests/test_replays.py` checks them offline. The pre-commit hook gave the same
-results on the same two lockfile changes with release-drift 0.9.0 and pre-commit 4.7.0.
+results on the same two lockfile changes with release-drift 0.10.0 and pre-commit 4.7.0.
 
 ## Notes
 
