@@ -60,7 +60,7 @@ To see only the findings of `diff`, leave out the `file` records: `grep -v '^fil
 | --- | --- | --- |
 | `file` | every artifact | `-` |
 | `pth` | any `*.pth` file | `import` if a line starts with `import ` or `import<TAB>` (Python's `site` module runs those lines at every interpreter start when the file is in site-packages), otherwise `paths` |
-| `startup` | any `sitecustomize.py` or `usercustomize.py` | the file name; Python imports these at start-up when they are on the path |
+| `startup` | any `sitecustomize.py` or `usercustomize.py`, and any `*.start` file | the file name; Python imports the two modules at start-up when they are on the path, and Python 3.15 and later run the entry points a `.start` file in site-packages names ([PEP 829](https://peps.python.org/pep-0829/)) |
 | `build` | sdist: `setup.py` or `hatch_build.py` at the root | the file name |
 | `build` | sdist: root `pyproject.toml` | the `build-backend` and `backend-path` lines of `[build-system]`; hook tables under `[tool.hatch.build]`; `script`, `setup-script` and `build` keys of `[tool.hatch.build]`, `[tool.poetry.build]` and `[tool.pdm.build]`; the `build` key of `[tool.poetry]` itself (older Poetry: `build = "build.py"` or `build = { script = "build.py" }`) |
 | `npm-script` | npm: the root `package.json` and those under `node_modules/` (bundled dependencies) | `NAME=COMMAND` for each of `preinstall`, `install`, `postinstall`, `prepare`; `package.json does not parse` if it is not valid JSON |
