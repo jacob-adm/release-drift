@@ -25,7 +25,9 @@ Every artifact is treated as hostile. An artifact is refused (exit 2) when it ha
 - two members with the same path and different content (identical copies are read once);
 - for an sdist or npm tarball, members that are not all under one top-level directory;
 - more than 50,000 members, a member larger than 64 MiB, or more than 512 MiB in total once
-  decompressed. Sizes are counted while reading, not taken from the archive's headers.
+  decompressed. Sizes are counted while reading, not taken from the archive's headers;
+- a zip member name marked as UTF-8 that is not;
+- for an npm package, a `package.json` nested too deeply for Python's JSON parser.
 
 Links that stay inside the artifact are kept as links, with their targets, and never followed;
 `diff` reports new ones as `link` records.

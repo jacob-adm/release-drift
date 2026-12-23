@@ -20,7 +20,7 @@ def _json(url, accept=None):
     data = _get(url, MAX_METADATA, accept)
     try:
         return json.loads(data.decode("utf-8"))
-    except ValueError:
+    except (ValueError, RecursionError):
         raise FetchError("%s did not return JSON" % url)
 
 
@@ -32,7 +32,7 @@ def _npm_workflow(attestations):
         try:
             payload = att["bundle"]["dsseEnvelope"]["payload"]
             predicate = json.loads(base64.b64decode(payload)).get("predicate") or {}
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, RecursionError):
             continue
         params = (predicate.get("buildDefinition") or {}).get("externalParameters") or {}
         wf = params.get("workflow") or {}

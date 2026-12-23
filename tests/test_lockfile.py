@@ -128,6 +128,15 @@ class Command(TempCase):
         self.assertEqual(code, 2)
         self.assertIn(b"demo\t1.0\t1.1\tpackage\terror\t-\t", out)
 
+    def test_deeply_nested_lockfile_exits_2(self):
+        for name, text in (("package-lock.json", "[" * 200000),
+                           ("uv.lock", "[[package]]\nx = " + "[" * 200000)):
+            with self.subTest(name=name):
+                old, new = self.locks(text, text, name)
+                code, out, err = self.run_lock(old, new)
+                self.assertEqual((code, out), (2, b""))
+                self.assertNotIn(b"Traceback", err)
+
     def test_mixed_formats_are_a_usage_error(self):
         old, _ = self.locks("demo==1.0\n", "demo==1.0\n")
         _, new = self.locks("{}", npm_lock({}), "package-lock.json")

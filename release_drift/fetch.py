@@ -66,11 +66,18 @@ def check_digest(data, algorithm, expected):
         raise FetchError("%s digest does not match the registry's" % algorithm)
 
 
+def _metadata(url):
+    try:
+        return json.loads(_get(url, MAX_METADATA).decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise FetchError("%s did not return JSON" % url)
+
+
 def pypi_files(name, version):
     """(filename, url, algorithm, digest, packagetype) for each file of a PyPI version."""
     if not _PYPI_NAME.match(name) or not _VERSION.match(version):
         raise FetchError("invalid PyPI name or version")
-    meta = json.loads(_get(PYPI % (name, version), MAX_METADATA).decode("utf-8"))
+    meta = _metadata(PYPI % (name, version))
     out = []
     for entry in meta.get("urls", []):
         sha = (entry.get("digests") or {}).get("sha256")
@@ -86,7 +93,7 @@ def npm_files(name, version):
     if not _NPM_NAME.match(name) or not _VERSION.match(version):
         raise FetchError("invalid npm name or version")
     quoted = urllib.parse.quote(name, safe="@")
-    meta = json.loads(_get(NPM % (quoted, version), MAX_METADATA).decode("utf-8"))
+    meta = _metadata(NPM % (quoted, version))
     dist = meta.get("dist") or {}
     integrity = dist.get("integrity", "")
     sri = [i for i in integrity.split() if i.startswith("sha512-")]

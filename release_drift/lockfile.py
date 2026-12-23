@@ -60,6 +60,8 @@ def _toml(text):
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         raise LockfileError("not a TOML lockfile: %s" % exc)
+    except RecursionError:
+        raise LockfileError("the TOML lockfile is nested too deeply to read")
     found, skipped = {}, []
     for pkg in data.get("package", []):
         name, version, source = pkg.get("name", ""), pkg.get("version", ""), pkg.get("source") or {}
@@ -100,6 +102,8 @@ def read_lockfile(path):
         data = json.loads(text)
     except ValueError:
         data = None
+    except RecursionError:
+        raise LockfileError("%s is nested too deeply to read" % path)
     if isinstance(data, dict) and "lockfileVersion" in data:
         return (NPM,) + _npm(data)
     if re.search(r"^\[\[package\]\]", text, re.M):

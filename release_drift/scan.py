@@ -12,7 +12,7 @@ import json
 import re
 import unicodedata
 
-from .archive import NPM, SDIST
+from .archive import NPM, SDIST, load_json
 
 NPM_INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare")
 STARTUP_MODULES = ("sitecustomize.py", "usercustomize.py")
@@ -103,7 +103,7 @@ def pyproject_findings(data):
 
 def npm_script_findings(data):
     try:
-        manifest = json.loads(data.decode("utf-8"))
+        manifest = load_json(data, "package.json")
     except ValueError:
         return ["package.json does not parse"]
     if not isinstance(manifest, dict):
@@ -127,7 +127,7 @@ def npm_dependency_findings(data):
     """Names a package.json installs with the package: `FIELD NAME`. Versions are
     left out, so a version change is not a new dependency."""
     try:
-        manifest = json.loads(data.decode("utf-8"))
+        manifest = load_json(data, "package.json")
     except ValueError:
         return []
     if not isinstance(manifest, dict):

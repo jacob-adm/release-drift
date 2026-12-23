@@ -7,6 +7,7 @@ written to disk. An artifact someone else unpacked can be given as a
 directory; its files are read under the same checks and limits.
 """
 
+import json
 import os
 import posixpath
 import stat
@@ -42,6 +43,15 @@ class Artifact:
         self.kind = kind
         self.files = files
         self.links = links
+
+
+def load_json(data, name):
+    """Parse a JSON member. ValueError means it is not JSON, which each caller reports in its
+    own way; a document nested too deeply for the parser is refused."""
+    try:
+        return json.loads(data.decode("utf-8"))
+    except RecursionError:
+        raise ArtifactError("%s is nested too deeply to read" % name)
 
 
 def check_name(name):
@@ -241,9 +251,11 @@ def read_artifact(path, limits=(MAX_MEMBERS, MAX_MEMBER_BYTES, MAX_TOTAL_BYTES))
             _read_tar(path, reader)
         else:
             raise ArtifactError("not a wheel, zip or tar archive")
-    except (OSError, EOFError, zipfile.BadZipFile, tarfile.TarError, RuntimeError) + _DECOMPRESS_ERRORS as exc:
+    except (OSError, EOFError, UnicodeDecodeError, zipfile.BadZipFile, tarfile.TarError,
+            RuntimeError) + _DECOMPRESS_ERRORS as exc:
         # zipfile raises RuntimeError for encrypted members; corrupt compressed
-        # data raises the decompressor's own error.
+        # data raises the decompressor's own error, and a name marked UTF-8 that is
+        # not raises UnicodeDecodeError.
         raise ArtifactError(str(exc) or exc.__class__.__name__)
     if lower.endswith(".whl"):
         return Artifact(path, WHEEL, reader.files, reader.links)

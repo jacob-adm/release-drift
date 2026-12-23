@@ -3,12 +3,11 @@
 
 import configparser
 import hashlib
-import json
 import posixpath
 import re
 import subprocess
 
-from .archive import NPM, SDIST, WHEEL
+from .archive import NPM, SDIST, WHEEL, load_json
 from .scan import strings, surfaces
 
 _VERSIONED_DIR = re.compile(r"^(.+?)-[^-/]+\.(dist-info|data)$")
@@ -187,7 +186,7 @@ def setup_cfg(data):
 def npm_manifest(data):
     """package.json with the fields npm adds or drops at publish removed."""
     try:
-        obj = json.loads(data.decode("utf-8"))
+        obj = load_json(data, "package.json")
     except ValueError:
         return None
     if not isinstance(obj, dict):
