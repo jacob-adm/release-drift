@@ -233,6 +233,32 @@ class Source(TempCase):
             "url-host\tdiffers\tsrc/demo/core.py\tx.example",
         ])
 
+    def test_a_missing_object_is_not_fetched(self):
+        # In a partial clone git would run the remote's uploadpack command to fetch it.
+        script, ran = (self.path(name).replace("\\", "/") for name in ("f", "ran"))
+        with open(script, "w", newline="\n") as fh:
+            fh.write("#!/bin/sh\ntouch '%s'\nexit 1\n" % ran)
+        os.chmod(script, 0o755)
+        for key, value in (("core.repositoryformatversion", "1"), ("extensions.partialClone", "o"),
+                           ("remote.o.promisor", "true"), ("remote.o.url", self.repo),
+                           ("remote.o.uploadpack", script)):
+            self.git("config", key, value)
+        files = {"demo-1.0/" + k: v for k, v in self.tree.items()}
+        files["demo-1.0/setup.cfg"] = b"[metadata]\nname = demo\n"
+        sdist = write_tar(self.path("demo-1.0.tar.gz"), files)
+        # A blob that is compared by content, then a whole folder listing.
+        for name in ("v1.0:setup.cfg", "v1.0:src"):
+            with self.subTest(name):
+                oid = self.git("rev-parse", name).decode().strip()
+                full = os.path.join(self.repo, ".git", "objects", oid[:2], oid[2:])
+                os.chmod(full, 0o600)
+                os.rename(full, self.path("kept"))
+                code, out, err = self.run_source(sdist)
+                os.rename(self.path("kept"), full)
+                self.assertFalse(os.path.exists(ran), "the remote's uploadpack command ran")
+                self.assertEqual((code, out), (2, b""))
+                self.assertIn(b"partial clone", err)
+
     def test_wheel_src_layout_and_generated_metadata(self):
         whl = write_zip(self.path("demo-1.0-py3-none-any.whl"), {
             "demo/__init__.py": self.tree["src/demo/__init__.py"],
