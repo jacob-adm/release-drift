@@ -21,19 +21,27 @@ Every artifact is treated as hostile. An artifact is refused (exit 2) when it ha
 
 - a member name that is absolute (`/x`, `C:x`), contains `..`, a backslash or a NUL byte;
 - a symbolic or hard link whose target is absolute or leads outside the artifact;
+- a member inside a link (an unpacker writes it through the link);
 - a device, FIFO or other special member;
 - two members with the same path and different content (identical copies are read once);
+- two members whose paths name one file on a case-insensitive file system (macOS, Windows: they
+  differ only in letter case or Unicode normalization) and whose content differs;
 - for an sdist or npm tarball, members that are not all under one top-level directory;
-- more than 50,000 members, a member larger than 64 MiB, or more than 512 MiB in total once
-  decompressed. Sizes are counted while reading, not taken from the archive's headers;
+- more than 50,000 members (directories included), a member larger than 64 MiB, or more than
+  512 MiB in total once decompressed. Sizes are counted while reading, not taken from the
+  archive's headers;
+- a tar extended (pax) header or GNU long name larger than 1 MiB;
 - a zip member name marked as UTF-8 that is not;
 - for an npm package, a `package.json` nested too deeply for Python's JSON parser.
 
-Links that stay inside the artifact are kept as links, with their targets, and never followed;
-`diff` reports new ones as `link` records.
+Links that stay inside the artifact are kept as links, with their targets; `diff` reports new
+ones as `link` records. In an sdist, a link that leads to a file also counts as that file for the
+execution surfaces, since pip unpacks the link and the build reads through it: a `setup.py` that
+links to `helper.py` is a `build` record compared by the content of `helper.py`. A wheel's links
+and an npm tarball's links are not followed: pip installs a wheel's link member as a file holding
+the link text, and npm leaves links out.
 
-The Python `tarfile` and `zipfile` modules parse the archive headers. A tar header with a very
-large extended (pax) header is read into memory by `tarfile` before the caps above apply.
+The Python `tarfile` and `zipfile` modules parse the archive headers.
 
 Run release-drift on artifacts you do not trust with the same care as any other parser of
 untrusted input: as an unprivileged user, and with Python's isolated mode (`python3 -I`) when
@@ -72,7 +80,9 @@ release-drift lists facts about files. It does not decide whether a package is m
   as `differs`.
 - `lockfile` compares only packages whose version changed. A package that a lockfile change adds
   is listed, not compared, and does not set exit status 1. Packages from other registries or
-  indexes than registry.npmjs.org and pypi.org are listed as `skipped`.
+  indexes than registry.npmjs.org and pypi.org are listed as `skipped`, as is an npm entry whose
+  `resolved` URL is not the registry's tarball of its name and version. Names and versions are
+  checked as `fetch` checks them before they name a cache directory.
 - It does not check signatures itself. `provenance` reads whether a release has a provenance
   attestation and which workflow it names, as the registry records them; the registry checked the
   signature at publication.

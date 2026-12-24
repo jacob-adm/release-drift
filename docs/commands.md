@@ -46,8 +46,10 @@ CATEGORY	STATUS	PATH	DETAIL
 
 Lines are sorted by their bytes (the order of `LC_ALL=C sort`) and repeated lines are dropped,
 so the same inputs always give byte-identical output. In PATH and DETAIL, a backslash is written
-`\\`, TAB `\t`, newline `\n`, carriage return `\r` and any other control character `\xHH`. A
-DETAIL of `-` means there is none.
+`\\`, TAB `\t`, newline `\n`, carriage return `\r` and any other control character (C0, DEL
+and C1) `\xHH`; the line and paragraph separators and the bidirectional text controls (U+061C,
+U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) are written `\uXXXX`. A DETAIL of `-` means
+there is none.
 
 With `--json` the same records are printed as a JSON array of objects with the keys `category`,
 `status`, `path` and `detail`, in the same order, ASCII only, without the escaping above.
@@ -63,7 +65,7 @@ To see only the findings of `diff`, leave out the `file` records: `grep -v '^fil
 | `startup` | any `sitecustomize.py` or `usercustomize.py`, and any `*.start` file | the file name; Python imports the two modules at start-up when they are on the path, and Python 3.15 and later run the entry points a `.start` file in site-packages names ([PEP 829](https://peps.python.org/pep-0829/)) |
 | `build` | sdist: `setup.py` or `hatch_build.py` at the root | the file name |
 | `build` | sdist: root `pyproject.toml` | the `build-backend` and `backend-path` lines of `[build-system]`; hook tables under `[tool.hatch.build]`; `script`, `setup-script` and `build` keys of `[tool.hatch.build]`, `[tool.poetry.build]` and `[tool.pdm.build]`; the `build` key of `[tool.poetry]` itself (older Poetry: `build = "build.py"` or `build = { script = "build.py" }`) |
-| `npm-script` | npm: the root `package.json` and those under `node_modules/` (bundled dependencies) | `NAME=COMMAND` for each of `preinstall`, `install`, `postinstall`, `prepare`; `package.json does not parse` if it is not valid JSON |
+| `npm-script` | npm: the root `package.json` and those under `node_modules/` (bundled dependencies) | `NAME=COMMAND` for each of `preinstall`, `install`, `postinstall`, `prepare`; `package.json does not parse` if it is not valid JSON once read as npm reads it (a byte order mark skipped, bytes that are not UTF-8 read as U+FFFD), reported as `changed` when the file changes |
 | `dependency` | npm: the root `package.json` | `FIELD NAME` for each name in `dependencies`, `optionalDependencies` and `peerDependencies`; versions are left out |
 | `dependency` | wheel `*.dist-info/METADATA`, sdist `PKG-INFO` | `Requires-Dist NAME` for each `Requires-Dist` header, the name normalised as pip compares it (`Evil_Pkg` is `evil-pkg`), with ` [extra=X]` when it only installs with an extra |
 | `npm-script` | npm: `binding.gyp` at the root | `install=node-gyp rebuild (implicit)`: npm runs this when a package has `binding.gyp` and no `install` or `preinstall` script |
@@ -280,7 +282,7 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
 | `unchanged` | The two versions have the same files. |
 | `added` | The package is only in NEW. It is not compared. |
 | `removed` | The package is only in OLD. |
-| `skipped` | An entry in NEW that is not installed from the registry (a link, git or file source, an editable install, a line that is not a pin). DETAIL says which. |
+| `skipped` | An entry in NEW that is not installed from the registry (a link, git or file source, an editable install, a line that is not a pin, or an npm entry whose `resolved` URL is not the registry's tarball of its name and version, which npm installs instead). DETAIL says which. |
 | `error` | The package could not be downloaded or read. DETAIL is the error. |
 
 Exit status is 2 if any package has an `error` record, otherwise 1 if any upgraded package has a

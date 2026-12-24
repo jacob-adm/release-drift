@@ -69,8 +69,8 @@ pip installs `release-drift` as a console script. Without installing, it runs fr
    `release-drift fetch` download them from PyPI or npm and check them against the registry's
    digests.
 2. **Read them without unpacking.** Each artifact is read into memory. Absolute paths, `..`,
-   links leading outside the archive, device files and oversized members are refused; nothing
-   from the artifact is written to disk and nothing is run.
+   links leading outside the archive or members written through a link, device files and
+   oversized members are refused; nothing from the artifact is written to disk and nothing is run.
 3. **Find the execution surfaces.** `.pth` and `.start` files, `sitecustomize.py`, `setup.py` and
    build backends, npm `preinstall`, `install`, `postinstall` and `prepare` scripts, `.pyc` files
    without source, native binaries (ELF, Mach-O, PE, WebAssembly) and links; also URL hosts and
