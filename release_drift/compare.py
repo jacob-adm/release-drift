@@ -8,7 +8,7 @@ import re
 import subprocess
 
 from .archive import NPM, SDIST, WHEEL, load_json
-from .scan import strings, surfaces
+from .scan import strings, surfaces, unpacked_files
 
 _VERSIONED_DIR = re.compile(r"^(.+?)-[^-/]+\.(dist-info|data)$")
 
@@ -62,12 +62,15 @@ def diff(old, new):
         if key not in new_content:
             records.append(("file", "removed", path, "-"))
 
+    # A surface reached through a link is compared by the content of the file it leads to.
+    old_unpacked = {normalize(p): d for p, d in unpacked_files(old).items()}
+    new_unpacked = {normalize(p): d for p, d in unpacked_files(new).items()}
     old_surfaces = {(cat, normalize(path), detail) for cat, path, detail, _ in surfaces(old)}
     for cat, path, detail, content_sensitive in surfaces(new):
         key = normalize(path)
         if (cat, key, detail) not in old_surfaces:
             records.append((cat, "added", path, detail))
-        elif content_sensitive and old_content.get(key) != new_content.get(key):
+        elif content_sensitive and old_unpacked.get(key) != new_unpacked.get(key):
             records.append((cat, "changed", path, detail))
 
     old_strings = {(cat, detail) for cat, _, detail in strings(old)}

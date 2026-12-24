@@ -9,7 +9,8 @@ import json
 import os
 import re
 
-from .fetch import _FILENAME, MAX_DOWNLOAD, FetchError, _get, check_digest, fetch, pypi_files
+from .fetch import (_FILENAME, _NPM_NAME, _PYPI_NAME, _VERSION, MAX_DOWNLOAD, FetchError, _get,
+                    check_digest, fetch, pypi_files)
 
 NPM, PYPI = "npm", "pypi"
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*===?\s*([^\s;#\\]+)")
@@ -23,8 +24,14 @@ def pep503(name):
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _strings(where, *values):
+    if not all(isinstance(v, str) for v in values):
+        raise LockfileError("%s: a name, version or source that is not a string" % where)
+
+
 def _npm(data):
-    """{install path: (name, version)} and [(name, reason)] skipped."""
+    """{install path: (name, version)} and [(name, reason)] skipped. An entry whose resolved URL
+    is not the registry's tarball of its name and version is skipped: npm installs from that URL."""
     found, skipped = {}, []
     packages = data.get("packages")
     if isinstance(packages, dict):
@@ -33,7 +40,11 @@ def _npm(data):
         entries, stack = [], [("", data.get("dependencies") or {})]
         while stack:
             prefix, deps = stack.pop()
+            if not isinstance(deps, dict):
+                raise LockfileError("%s: dependencies is not an object" % (prefix or "lockfile"))
             for name, meta in deps.items():
+                if not isinstance(meta, dict):
+                    raise LockfileError("%s: entry %r is not an object" % (prefix or "lockfile", name))
                 path = prefix + "node_modules/" + name
                 entries.append((path, dict(meta, name=name)))
                 stack.append((path + "/", meta.get("dependencies") or {}))
@@ -42,9 +53,11 @@ def _npm(data):
             continue
         name = meta.get("name") or path.rsplit("node_modules/", 1)[-1]
         version, resolved = meta.get("version", ""), meta.get("resolved", "")
+        _strings(path, name, version, resolved)
+        tarball = "https://registry.npmjs.org/%s/-/%s-%s.tgz" % (name, name.rsplit("/", 1)[-1], version)
         if meta.get("link") or not version or "node_modules/" not in path:
             skipped.append((name, "not installed from the registry"))
-        elif resolved and not resolved.startswith("https://registry.npmjs.org/"):
+        elif resolved and resolved != tarball:
             skipped.append((name, "resolved from " + resolved.split("#")[0]))
         else:
             found[path] = (name, version)
@@ -64,7 +77,10 @@ def _toml(text):
         raise LockfileError("the TOML lockfile is nested too deeply to read")
     found, skipped = {}, []
     for pkg in data.get("package", []):
+        if not isinstance(pkg, dict) or not isinstance(pkg.get("source") or {}, dict):
+            raise LockfileError("a [[package]] entry or its source is not a table")
         name, version, source = pkg.get("name", ""), pkg.get("version", ""), pkg.get("source") or {}
+        _strings("[[package]] %r" % (name,), name, version)
         # poetry.lock: no source means PyPI; uv.lock: source.registry names the index.
         index = "https://pypi.org/" if not source else source.get("registry") or source.get("url") or ""
         if not name or not version or not index.startswith("https://pypi.org/"):
@@ -139,6 +155,10 @@ def _cached(directory, kind):
 def artifact_pair(registry, name, old, new, cache, kind="sdist"):
     """Paths of the OLD and NEW artifacts of NAME, from CACHE or downloaded into it.
     Wheels are paired by file tag; sdist and npm take the one file of each version."""
+    # The name and versions come from the lockfile and become directories under CACHE.
+    if not (_PYPI_NAME if registry == PYPI else _NPM_NAME).match(name) or \
+            not all(_VERSION.match(v) for v in (old, new)):
+        raise FetchError("invalid %s name or version" % ("PyPI" if registry == PYPI else "npm"))
     dirs = [os.path.join(cache, registry, name.replace("/", "+"), v) for v in (old, new)]
     picked = []
     for version, directory in zip((old, new), dirs):
