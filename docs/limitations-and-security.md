@@ -7,7 +7,9 @@
   read the same way: regular files only, under the same size limits, without following links.
   A directory that holds nothing but one archive file is read as that archive.
 - `source` runs `git rev-parse`, `git ls-tree` and `git cat-file` in the repository given with
-  `--repo`. It does not change the repository.
+  `--repo`. It does not change the repository. git may not fetch, because that can run commands
+  the repository's config names. In a partial clone (`git clone --filter`) with a needed object
+  missing, `source` exits 2; run `git fetch --refetch --no-filter` there first.
 - `fetch` connects to `pypi.org`, `registry.npmjs.org` and the download host the registry names,
   over HTTPS only, and writes the downloaded files into the directory given. It never installs,
   unpacks or runs them.

@@ -3,6 +3,7 @@
 
 import configparser
 import hashlib
+import os
 import posixpath
 import re
 import subprocess
@@ -108,12 +109,19 @@ def is_finding(command, record, quiet=()):
 # --- release against git ---------------------------------------------------
 
 def _git(repo, *args):
+    """Run git in repo. It may not use any transport: fetching a missing object of a partial clone
+    runs commands that the repository's config names, such as remote.NAME.uploadpack."""
     try:
         proc = subprocess.run(["git", "-C", repo] + list(args), stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE)
+                              stderr=subprocess.PIPE,
+                              env=dict(os.environ, LC_ALL="C", GIT_ALLOW_PROTOCOL="none"))
     except OSError as exc:
         raise CompareError("cannot run git: %s" % exc)
     if proc.returncode != 0:
+        if b"promisor remote" in proc.stderr or (
+                b"transport '" in proc.stderr and b"not allowed" in proc.stderr):
+            raise CompareError('the repository is a partial clone and an object is missing; '
+                               'run "git fetch --refetch --no-filter" in it first')
         msg = proc.stderr.decode("utf-8", "replace").strip()
         raise CompareError("git %s failed: %s" % (args[0], msg))
     return proc.stdout
