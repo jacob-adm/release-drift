@@ -14,6 +14,9 @@ from .lockfile import LockfileError, artifact_pair, changes, read_lockfile
 from .provenance import provenance
 
 _ESCAPES = {"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"}
+# Shown as \uXXXX: line and paragraph separators, and the controls that reorder bidirectional text.
+_INVISIBLE = frozenset("\u061c\u200e\u200f\u2028\u2029\u202a\u202b\u202c\u202d\u202e"
+                       "\u2066\u2067\u2068\u2069")
 
 
 def escape(text):
@@ -22,8 +25,10 @@ def escape(text):
     for ch in text:
         if ch in _ESCAPES:
             out.append(_ESCAPES[ch])
-        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+        elif ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F:
             out.append("\\x%02x" % ord(ch))
+        elif ch in _INVISIBLE:
+            out.append("\\u%04x" % ord(ch))
         else:
             out.append(ch)
     return "".join(out)

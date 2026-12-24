@@ -12,6 +12,7 @@ import os
 import posixpath
 import stat
 import tarfile
+import unicodedata
 import zipfile
 import zlib
 
@@ -24,6 +25,7 @@ except ImportError:  # Python built without lzma
 MAX_MEMBERS = 50000
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_HEADER_BYTES = 1024 * 1024
 
 WHEEL = "wheel"
 SDIST = "sdist"
@@ -46,10 +48,14 @@ class Artifact:
 
 
 def load_json(data, name):
-    """Parse a JSON member. ValueError means it is not JSON, which each caller reports in its
-    own way; a document nested too deeply for the parser is refused."""
+    """Parse a JSON member as npm reads package.json: a leading byte order mark is skipped and
+    bytes that are not UTF-8 read as U+FFFD. ValueError means it is not JSON, which each caller
+    reports in its own way; a document nested too deeply for the parser is refused."""
+    text = data.decode("utf-8", "replace")
+    if text.startswith("\ufeff"):
+        text = text[1:]
     try:
-        return json.loads(data.decode("utf-8"))
+        return json.loads(text)
     except RecursionError:
         raise ArtifactError("%s is nested too deeply to read" % name)
 
@@ -91,6 +97,12 @@ class _Reader:
         self.files = {}
         self.links = {}
 
+    def add_dir(self, name):
+        self.count += 1
+        if self.count > self.max_members:
+            raise ArtifactError("more than %d members" % self.max_members)
+        check_name(name)
+
     def add(self, name, read):
         self.count += 1
         if self.count > self.max_members:
@@ -124,6 +136,38 @@ class _Reader:
             raise ArtifactError("link %r points outside the artifact (%r)" % (name, target))
         self.links[name] = target
 
+    def check_paths(self):
+        """Refuse members an unpacker would not write where their names say: one inside a link
+        (it is written through the link) and two whose names are one file on a case-insensitive
+        file system, as on macOS and Windows, with different content (one overwrites the other)."""
+        content = dict(self.files)
+        content.update((n, ("link", t)) for n, t in self.links.items())
+        seen = {}
+        for name in sorted(content):
+            parts = name.split("/")
+            for i in range(1, len(parts)):
+                if "/".join(parts[:i]) in self.links:
+                    raise ArtifactError("member %r is inside link %r" % (name, "/".join(parts[:i])))
+            other = seen.setdefault(unicodedata.normalize("NFD", name.casefold()), name)
+            if content[other] != content[name]:
+                raise ArtifactError("members %r and %r are one file on a case-insensitive file "
+                                    "system and differ" % (other, name))
+
+
+_EXTENDED_HEADERS = (tarfile.XHDTYPE, tarfile.XGLTYPE, tarfile.SOLARIS_XHDTYPE,
+                     tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK)
+
+
+class _TarInfo(tarfile.TarInfo):
+    """tarfile reads a pax header or GNU long name whole, at the size its header gives; one
+    larger than MAX_HEADER_BYTES is refused before it is read."""
+
+    def _proc_member(self, tf):
+        if self.type in _EXTENDED_HEADERS and self.size > MAX_HEADER_BYTES:
+            raise ArtifactError("extended header of %d bytes is larger than %d"
+                                % (self.size, MAX_HEADER_BYTES))
+        return super()._proc_member(tf)
+
 
 def _read_zip(path, reader):
     with zipfile.ZipFile(path) as zf:
@@ -132,7 +176,7 @@ def _read_zip(path, reader):
             # and, on Windows, turns "\\" into "/", which would hide both from check_name.
             name = info.orig_filename
             if info.is_dir():
-                check_name(name)
+                reader.add_dir(name)
                 continue
             mode = (info.external_attr >> 16) & 0o170000
             if info.create_system == 3 and mode == 0o120000:  # Unix symlink
@@ -145,13 +189,17 @@ def _read_zip(path, reader):
 
 
 def _read_tar(path, reader):
-    with tarfile.open(path, "r:*") as tf:
+    try:
+        tf = tarfile.open(path, "r:*", tarinfo=_TarInfo)
+    except tarfile.ReadError:
+        raise ArtifactError("not a wheel, zip or tar archive")
+    with tf:
         while True:
             member = tf.next()
             if member is None:
                 break
             if member.isdir():
-                check_name(member.name)
+                reader.add_dir(member.name)
             elif member.isfile():
                 fh = tf.extractfile(member)
                 reader.add(member.name, fh.read)
@@ -247,16 +295,15 @@ def read_artifact(path, limits=(MAX_MEMBERS, MAX_MEMBER_BYTES, MAX_TOTAL_BYTES))
             _read_dir(path, reader)
         elif lower.endswith((".whl", ".zip")):
             _read_zip(path, reader)
-        elif tarfile.is_tarfile(path):
-            _read_tar(path, reader)
         else:
-            raise ArtifactError("not a wheel, zip or tar archive")
+            _read_tar(path, reader)
     except (OSError, EOFError, UnicodeDecodeError, zipfile.BadZipFile, tarfile.TarError,
             RuntimeError) + _DECOMPRESS_ERRORS as exc:
         # zipfile raises RuntimeError for encrypted members; corrupt compressed
         # data raises the decompressor's own error, and a name marked UTF-8 that is
         # not raises UnicodeDecodeError.
         raise ArtifactError(str(exc) or exc.__class__.__name__)
+    reader.check_paths()
     if lower.endswith(".whl"):
         return Artifact(path, WHEEL, reader.files, reader.links)
     if unpacked:

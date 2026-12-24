@@ -15,9 +15,10 @@ from release_drift.lockfile import changes, read_lockfile
 def npm_lock(deps):
     packages = {"": {"name": "app", "version": "1.0.0"}}
     for path, version in deps.items():
+        name = path.split("node_modules/")[-1]
         packages["node_modules/" + path] = {
             "version": version,
-            "resolved": "https://registry.npmjs.org/%s/-/x-%s.tgz" % (path.split("node_modules/")[-1], version)}
+            "resolved": "https://registry.npmjs.org/%s/-/%s-%s.tgz" % (name, name.split("/")[-1], version)}
     return json.dumps({"name": "app", "lockfileVersion": 3, "packages": packages})
 
 

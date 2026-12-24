@@ -18,6 +18,9 @@ NPM_INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare")
 STARTUP_MODULES = ("sitecustomize.py", "usercustomize.py")
 BUILD_SCRIPTS = ("setup.py", "hatch_build.py")
 BLOB_MIN = 200
+MAX_LINK_HOPS = 40
+# A package.json that cannot be read hides its scripts, so these are compared by the file's content.
+NPM_UNREAD = ("package.json does not parse", "package.json is not an object")
 
 _URL = re.compile(r"(?ai)\b(?:https?|wss?|ftp)://")
 _PORT = re.compile(r":[0-9]{1,5}")
@@ -105,9 +108,9 @@ def npm_script_findings(data):
     try:
         manifest = load_json(data, "package.json")
     except ValueError:
-        return ["package.json does not parse"]
+        return [NPM_UNREAD[0]]
     if not isinstance(manifest, dict):
-        return ["package.json is not an object"]
+        return [NPM_UNREAD[1]]
     scripts = manifest.get("scripts")
     if not isinstance(scripts, dict):
         return []
@@ -179,10 +182,47 @@ def _pyc_source(path):
     return path[:-1]
 
 
+def _resolve(links, path):
+    """The path PATH leads to once each link on the way is followed, as on disk after
+    unpacking; None if it leaves the artifact or the links loop."""
+    parts, done, hops = path.split("/"), [], 0
+    while parts:
+        part = parts.pop(0)
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not done:
+                return None
+            done.pop()
+            continue
+        if "/".join(done + [part]) in links:
+            hops += 1
+            if hops > MAX_LINK_HOPS:
+                return None
+            parts = links["/".join(done + [part])].split("/") + parts
+            continue
+        done.append(part)
+    return "/".join(done)
+
+
+def unpacked_files(artifact):
+    """The artifact's files and, for an sdist, each link that leads to one of them, with that
+    file's bytes: pip unpacks an sdist's links as links, so the build reads the target through
+    them. pip writes a wheel's link member as a file holding the link text, and npm leaves an
+    npm tarball's links out."""
+    files = dict(artifact.files)
+    if artifact.kind == SDIST:
+        for path in artifact.links:
+            target = _resolve(artifact.links, path)
+            if target in artifact.files:
+                files[path] = artifact.files[target]
+    return files
+
+
 def surfaces(artifact):
     """Execution surfaces of an artifact: what can run at install, build or startup."""
     out = []
-    files = artifact.files
+    files = unpacked_files(artifact)
     for path in sorted(files):
         data = files[path]
         base = path.rsplit("/", 1)[-1]
@@ -198,7 +238,7 @@ def surfaces(artifact):
                 out.append(("build", path, detail, False))
         if artifact.kind == NPM and _is_manifest_to_scan(path):
             for detail in npm_script_findings(data):
-                out.append(("npm-script", path, detail, False))
+                out.append(("npm-script", path, detail, detail in NPM_UNREAD))
         if artifact.kind == NPM and path == "package.json":
             for detail in npm_dependency_findings(data):
                 out.append(("dependency", path, detail, False))
