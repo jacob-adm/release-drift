@@ -103,7 +103,7 @@ requirements file (`benchmark/lockfile_both.py`, per-pair results in
 | | `high` | `medium` | Nothing | Error | Downloaded |
 | --- | --- | --- | --- | --- | --- |
 | `--type sdist`, the default | 10 | 6 | 84 | 0 | 403 MB |
-| `--type both` | 10 | 8 | 82 | 0 | 805 MB |
+| `--type both` | 10 | 8 | 82 | 0 | 836 MB |
 
 The two more are numpy and pyarrow, whose new wheel has a compiled file under a new name. If a
 changed compiled file and the strings in it counted, as they do with `--type wheel`, 22 more pairs

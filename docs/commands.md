@@ -270,15 +270,15 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
   as sdists, or with `--type wheel` as the wheels of both versions that share a file tag.
 - `--type both` (PyPI only) compares the sdist and the wheels of each upgrade, because pip installs a
   wheel when there is one for the machine. It starts from the files the new version publishes:
-  - Its sdist, every wheel for every platform (`...-none-any.whl`) and one wheel for Linux on x86-64
-    are compared; if it has neither of those wheels, one other. **Other wheels are not compared**: an
-    upgrade that is bad only in the wheel for Windows, or for one Python version, can be missed. A
+  - Its sdist, every wheel for every platform (`...-none-any.whl`) and the wheels of one Python
+    version for Linux on x86-64 are compared; if it has neither of those wheels, one other. **Other wheels are not compared**: an
+    upgrade that is bad only in the wheel for Windows, or for another Python version, can be missed. A
     `not-compared` record gives their number.
   - Each is compared with the closest file of the old version: the same kind and platform, otherwise
     another of those above, otherwise its file of the other kind. Renaming a wheel therefore does not
     avoid the check. File names are read as pip reads them, in any case and with sets such as `py2.py3`.
   - In a wheel, a `pth`, `startup` or `pyc-only` file counts as known only if every old wheel for the
-    same platform has it, as some of them may never have been compared. Those wheels are downloaded
+    same platform has it, as some of them may never have been compared. In an sdist is not enough. Those wheels are downloaded
     only when the new one has such a file.
   - Records of a wheel have its file name before the PATH, as in
     `demo-1.1-py3-none-any.whl/demo_init.pth`. A `dependency`, `blob`, `source-map` or `url-host` with

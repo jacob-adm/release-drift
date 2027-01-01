@@ -180,7 +180,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 11193323,
+   "bytes": 30191899,
    "errors": [],
    "findings": []
   }
@@ -1657,7 +1657,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 18758898,
+   "bytes": 29352530,
    "errors": [],
    "findings": []
   }
@@ -1907,7 +1907,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 2453255,
+   "bytes": 4068964,
    "errors": [],
    "findings": []
   }

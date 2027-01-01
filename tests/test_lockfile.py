@@ -237,6 +237,12 @@ class Command(TempCase):
                     more=[("1.0", "cp310-cp310-manylinux_2_17_x86_64", bad)]),
                 "the highest build number": dict(tags=(linux, linux), more=[
                     ("1.1", "9-" + linux, {}), ("1.1", "10-" + linux, bad)]),
+                "a build number with a letter": dict(tags=(linux, linux), more=[
+                    ("1.1", "1a-" + linux, {}), ("1.1", "1b-" + linux, bad)]),
+                "for a newer Linux": dict(tags=(linux, linux), more=[
+                    ("1.1", "cp312-cp312-manylinux_2_28_x86_64", bad)]),
+                "already in the sdist, and the first wheel": dict(
+                    sdist=(bad, bad), wheel=(None, bad)),
                 "a build number": dict(more=[("1.1", "1-py3-none-any", bad)]),
                 "a build number, for Linux": dict(tags=(linux, linux), more=[("1.1", "1-" + linux, bad)]),
                 "only for a Mac": dict(wheel=({}, bad), tags=(linux, "cp312-cp312-macosx_11_0_arm64"))}.items():
