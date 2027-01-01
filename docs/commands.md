@@ -3,7 +3,7 @@
 ```
 release-drift diff OLD NEW [--json | --audit-json] [--informational LIST]
 release-drift source ARTIFACT --repo DIR --ref REF [--prefix PATH] [--json | --audit-json]
-release-drift lockfile OLD NEW [--type {sdist,wheel}] [--cache DIR] [--no-provenance] [--json | --audit-json] [--informational LIST]
+release-drift lockfile OLD NEW [--type {sdist,wheel,both}] [--cache DIR] [--no-provenance] [--json | --audit-json] [--informational LIST]
 release-drift provenance {pypi,npm} NAME OLD NEW [--json | --audit-json] [--informational LIST]
 release-drift fetch {pypi,npm} NAME VERSION DIR [--type {sdist,wheel,all}]
 release-drift --version
@@ -268,6 +268,18 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
   compared separately. Python packages are matched by normalized name.
 - Downloads use `fetch`, so digests are checked against the registry. PyPI packages are compared
   as sdists, or with `--type wheel` as the wheels of both versions that share a file tag.
+- `--type both` (PyPI only) compares the sdists and the wheels of each upgrade, because pip installs
+  the wheel when there is one. The wheel's records are those the sdists do not have:
+  - Their PATH starts with the wheel's file name, as in `demo-1.1-py3-none-any.whl/demo_init.pth`.
+  - A `dependency`, `blob`, `source-map` or `url-host` with the same DETAIL, and a `file` record for
+    the same path (with or without `src/`), is printed once, for the sdist.
+  - `native changed`, and a `blob` inside that file, do not set exit status 1: a release rebuilds its
+    compiled files. A change hidden in a rebuilt file is therefore only listed. `native added` counts.
+  - One pair of wheels is compared: one for Linux on x86-64 if both versions have it, otherwise the
+    first tag they share, otherwise the wheels for every platform (`py2.py3-none-any` and
+    `py3-none-any`). Wheels for other platforms are not compared.
+  - A kind that is not published in both versions is a `not-compared` record. If neither kind is, or a
+    download or file cannot be read, that is an `error`; what the other kind shows is still printed.
 - `--cache DIR` keeps the downloads in `DIR/REGISTRY/NAME/VERSION/` and uses files already there
   without downloading them again or checking their digest. Without it, downloads go to a temporary
   directory that is removed afterwards.
@@ -283,6 +295,7 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
 | `added` | The package is only in NEW. It is not compared. |
 | `removed` | The package is only in OLD. |
 | `skipped` | An entry in NEW that is not installed from the registry (a link, git or file source, an editable install, a line that is not a pin, or an npm entry whose `resolved` URL is not the registry's tarball of its name and version, which npm installs instead). DETAIL says which. |
+| `not-compared` | With `--type both`: the sdist or the wheel is not published in both versions. DETAIL says which. |
 | `error` | The package could not be downloaded or read. DETAIL is the error. |
 
 Exit status is 2 if any package has an `error` record, otherwise 1 if any upgraded package has a

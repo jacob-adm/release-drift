@@ -9,8 +9,8 @@ import json
 import os
 import re
 
-from .fetch import (_FILENAME, _NPM_NAME, _PYPI_NAME, _VERSION, MAX_DOWNLOAD, FetchError, _get,
-                    check_digest, fetch, pypi_files)
+from .fetch import (_FILENAME, _NPM_NAME, _PYPI_NAME, _VERSION, MAX_DOWNLOAD, FetchError,
+                    NotPublished, _get, check_digest, fetch, pypi_files)
 
 NPM, PYPI = "npm", "pypi"
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*===?\s*([^\s;#\\]+)")
@@ -152,9 +152,17 @@ def _cached(directory, kind):
     return [n for n in names if not n.endswith(".whl")]
 
 
-def artifact_pair(registry, name, old, new, cache, kind="sdist"):
+def _pure(tags):
+    """The one tag of a wheel for every platform, if there is exactly one."""
+    found = [t for t in tags if t.endswith("-none-any")]
+    return found[0] if len(found) == 1 else None
+
+
+def artifact_pair(registry, name, old, new, cache, kind="sdist", near=False):
     """Paths of the OLD and NEW artifacts of NAME, from CACHE or downloaded into it.
-    Wheels are paired by file tag; sdist and npm take the one file of each version."""
+    Wheels are paired by file tag; sdist and npm take the one file of each version.
+    NEAR prefers the wheel for Linux on x86-64, and pairs two wheels for every platform
+    whose tags differ (py2.py3-none-any and py3-none-any)."""
     # The name and versions come from the lockfile and become directories under CACHE.
     if not (_PYPI_NAME if registry == PYPI else _NPM_NAME).match(name) or \
             not all(_VERSION.match(v) for v in (old, new)):
@@ -172,12 +180,16 @@ def artifact_pair(registry, name, old, new, cache, kind="sdist"):
                 files = _cached(directory, kind if registry == PYPI else "sdist")
         picked.append(files)
     if registry == PYPI and kind == "wheel":
-        common = sorted(set(map(_wheel_tag, picked[0])) & set(map(_wheel_tag, picked[1])))
-        if not common:
-            raise FetchError("%s %s and %s share no wheel tag" % (name, old, new))
+        sides = [set(map(_wheel_tag, files)) for files in picked]
+        common = sorted(sides[0] & sides[1])
+        if near:
+            common.sort(key=lambda tag: not ("manylinux" in tag and "x86_64" in tag))
+        tags = common[:1] * 2 or ([_pure(side) for side in sides] if near else [])
+        if not all(tags) or not tags:
+            raise NotPublished("%s %s and %s share no wheel tag" % (name, old, new))
         out = []
-        for version, directory, files in zip((old, new), dirs, picked):
-            filename = [f for f in files if _wheel_tag(f) == common[0]][0]
+        for version, directory, files, tag in zip((old, new), dirs, picked, tags):
+            filename = [f for f in files if _wheel_tag(f) == tag][0]
             path = os.path.join(directory, filename)
             if not os.path.exists(path):
                 _fetch_one_wheel(name, version, filename, directory)
@@ -202,3 +214,27 @@ def _fetch_one_wheel(name, version, filename, directory):
             os.replace(tmp, os.path.join(directory, filename))
             return
     raise FetchError("%s %s has no file %s" % (name, version, filename))
+
+
+# Records whose DETAIL says all there is to know, so one of the sdist is not told again for the wheel.
+_SAME_ANYWHERE = ("blob", "dependency", "source-map", "url-host")
+
+
+def wheel_only(sdist, wheel, filename):
+    """What the wheel's records add to the sdist's: (records, those of them that are only
+    information). The wheel's FILENAME is put before each path.
+
+    Every release rebuilds its compiled files, so a changed one, and the encoded strings in it,
+    are information. A new compiled file is not."""
+    told = {(r[0], r[1], r[3]) for r in sdist if r[0] in _SAME_ANYWHERE}
+    files = {(r[1], r[2][4:] if r[2].startswith("src/") else r[2]) for r in sdist if r[0] == "file"}
+    rebuilt = {r[2] for r in wheel if r[:2] == ("native", "changed")}
+    records, quiet = set(), set()
+    for r in wheel:
+        if (r[0], r[1], r[3]) in told or (r[0] == "file" and (r[1], r[2]) in files):
+            continue
+        named = (r[0], r[1], filename if r[2] == "-" else filename + "/" + r[2], r[3])
+        records.add(named)
+        if r[2] in rebuilt and r[0] in ("native", "blob"):
+            quiet.add(named)
+    return records, quiet

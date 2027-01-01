@@ -93,7 +93,7 @@ release-drift diff OLD NEW [--json] [--informational LIST]    compare two artifa
 release-drift source ARTIFACT --repo DIR --ref REF             files not in git at REF
       [--prefix PATH] [--json]
 release-drift lockfile OLD NEW [--json] [--informational LIST] compare every package a
-      [--type {sdist,wheel}] [--cache DIR] [--no-provenance]   lockfile change upgrades
+      [--type {sdist,wheel,both}] [--cache DIR] [--no-provenance]   lockfile change upgrades
 release-drift provenance {pypi,npm} NAME OLD NEW               how each version was
       [--json] [--informational LIST]                          published: provenance, npm account
 release-drift fetch {pypi,npm} NAME VERSION DIR                download one version; no install

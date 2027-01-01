@@ -2,13 +2,17 @@
 """lockfile: read each format, list version changes, and diff upgraded packages from
 artifacts placed in --cache, so no test uses the network."""
 
+import base64
+import io
 import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 from fixtures import MALICIOUS_PTH, TempCase, run_cli, wheel_files, write_tar, write_zip
 
+from release_drift import cli, fetch
 from release_drift.lockfile import changes, read_lockfile
 
 
@@ -105,6 +109,111 @@ class Command(TempCase):
         self.assertTrue(any(l.startswith("demo\t1.0\t1.1\tpth\tadded\tdemo_init.pth\t") for l in lines), lines)
         self.assertIn("idna\t-\t3.7\tpackage\tadded\t-\tnot compared", lines)
         self.assertFalse(any(l.startswith("six\t") for l in lines), lines)
+
+    def both(self, sdist=({}, {}), wheel=({}, {}), tags=("py3-none-any",) * 2, online=()):
+        """The audit result of demo 1.0 -> 1.1, and the exit status. None: that kind is not published."""
+        names = {"1.0": list(online), "1.1": list(online)}
+        for i, version in enumerate(("1.0", "1.1")):
+            if sdist[i] is not None:
+                top = "demo-%s/" % version
+                files = dict({"PKG-INFO": b"Name: demo\n", "src/demo/core.py": b"x = %d\n" % i}, **sdist[i])
+                self.cached("pypi", "demo", version, top[:-1] + ".tar.gz", write_tar,
+                            {top + n: d for n, d in files.items()})
+            if wheel[i] is not None:
+                files = dict(wheel_files(version), **{"demo/core.py": b"x = %d\n" % i})
+                path = os.path.join(self.cache, "pypi", "demo", version)
+                os.makedirs(path, exist_ok=True)
+                write_zip(os.path.join(path, "demo-%s-%s.whl" % (version, tags[i])), dict(files, **wheel[i]))
+        lines = ["demo==1.0\n", "demo==1.1\n"]
+        meta = {v: [(n, "https://x.invalid/" + n, "sha256", "0", "") for n in found] for v, found in names.items()}
+        out = io.TextIOWrapper(io.BytesIO())
+        # In this process, so that the registry can be replaced: these tests use no network.
+        with mock.patch("release_drift.lockfile.pypi_files", lambda n, v: meta[v]), \
+                mock.patch("release_drift.fetch.pypi_files", lambda n, v: meta[v]), \
+                mock.patch("release_drift.lockfile._get", side_effect=fetch.FetchError("offline")), \
+                mock.patch("sys.stdout", out):
+            code = cli.main(["lockfile", *self.locks(*lines), "--cache", self.cache, "--no-provenance",
+                             "--type", "both", "--audit-json"])
+        result = json.loads(out.buffer.getvalue())
+        self.assertEqual(result["exit"], code)
+        return code, result
+
+    def rules(self, result, *severities):
+        return sorted((f["rule"].split(".", 1)[1], f["evidence"].get("path")) for f in result["findings"]
+                      if f["severity"] in (severities or ("high", "medium")))
+
+    def test_both_finds_what_only_the_wheel_has(self):
+        code, result = self.both(wheel=({}, {"demo_init.pth": MALICIOUS_PTH}))
+        self.assertEqual(code, 1)
+        self.assertEqual(self.rules(result, "high"), [("pth.added", "demo-1.1-py3-none-any.whl/demo_init.pth")])
+        self.assertIn("demo-1.1-py3-none-any.whl/demo_init.pth", [f for f in result["findings"]
+                                                                  if f["severity"] == "high"][0]["message"])
+
+    def test_both_finds_what_only_the_sdist_has(self):
+        code, result = self.both(sdist=({}, {"setup.py": b"import os\n"}))
+        self.assertEqual((code, self.rules(result)), (1, [("build.added", "setup.py")]))
+
+    def test_both_tells_a_dependency_and_a_changed_file_once(self):
+        meta = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.1\nRequires-Dist: evil\n"
+        code, result = self.both(sdist=({}, {"PKG-INFO": meta}),
+                                 wheel=({}, {"demo-1.1.dist-info/METADATA": meta}))
+        self.assertEqual((code, self.rules(result)), (1, [("dependency.added", "PKG-INFO")]))
+        changed = [f["evidence"]["path"] for f in result["findings"] if f["rule"] == "release-drift.file.changed"]
+        self.assertIn("src/demo/core.py", changed)
+        self.assertNotIn("demo-1.1-py3-none-any.whl/demo/core.py", changed)
+
+    def test_both_keeps_a_dependency_only_the_wheel_has(self):
+        meta = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.1\nRequires-Dist: evil\n"
+        code, result = self.both(wheel=({}, {"demo-1.1.dist-info/METADATA": meta}))
+        self.assertEqual((code, [r for r, _ in self.rules(result)]), (1, ["dependency.added"]))
+
+    def test_both_a_rebuilt_compiled_file_is_information(self):
+        elf, blob = b"\x7fELF\x02\x01\x01" + b"\0" * 9, base64.b64encode(bytes(range(256)) * 3)
+        code, result = self.both(wheel=({"demo/_c.so": elf + b"1"}, {"demo/_c.so": elf + b"2\n'" + blob + b"'\n"}))
+        self.assertEqual((code, self.rules(result)), (0, []))
+        path = "demo-1.1-py3-none-any.whl/demo/_c.so"
+        self.assertEqual([r for r in self.rules(result, "info") if r[1] == path and r[0] != "file.changed"],
+                         [("blob.added", path), ("native.changed", path)])
+
+    def test_both_a_new_compiled_file_or_a_string_in_code_is_a_finding(self):
+        elf, blob = b"\x7fELF\x02\x01\x01" + b"\0" * 9, base64.b64encode(bytes(range(256)) * 3)
+        code, result = self.both(wheel=({}, {"demo/_c.so": elf, "demo/b.py": b"p = '" + blob + b"'\n"}))
+        self.assertEqual((code, [r for r, _ in self.rules(result)]), (1, ["blob.added", "native.added"]))
+
+    def test_both_says_which_kind_is_not_published(self):
+        bad = {"demo_init.pth": MALICIOUS_PTH}
+        code, result = self.both(sdist=(None, None), wheel=({}, bad))
+        self.assertEqual((code, result["errors"], self.rules(result, "high")[0][0]), (1, [], "pth.added"))
+        said = [f["message"] for f in result["findings"] if f["rule"] == "release-drift.package.not-compared"]
+        self.assertEqual(len(said), 1)
+        self.assertIn("not compared: sdist: ", said[0])
+
+    def test_both_without_a_wheel_in_one_version(self):
+        code, result = self.both(wheel=({}, None))
+        self.assertEqual((code, result["errors"]), (0, []))
+        self.assertIn("not compared: wheel: ", " ".join(f["message"] for f in result["findings"]))
+
+    def test_both_without_anything_to_compare_is_an_error(self):
+        code, result = self.both(sdist=(None, {}), wheel=({}, None))
+        self.assertEqual((code, len(result["errors"])), (2, 1))
+
+    def test_both_pairs_wheels_for_every_platform_with_other_tags(self):
+        code, result = self.both(wheel=({}, {"demo_init.pth": MALICIOUS_PTH}),
+                                 tags=("py2.py3-none-any", "py3-none-any"))
+        self.assertEqual((code, self.rules(result, "high")[0][0]), (1, "pth.added"))
+
+    def test_both_a_failed_wheel_download_keeps_what_the_sdist_shows(self):
+        code, result = self.both(sdist=({}, {"setup.py": b"import os\n"}), wheel=(None, None),
+                                 online=("demo-1-py3-none-any.whl",))
+        self.assertEqual((code, self.rules(result, "high")), (2, [("build.added", "setup.py")]))
+        self.assertEqual(result["errors"], [{"message": "demo 1.0 -> 1.1: wheel: offline"}])
+
+    def test_both_is_the_same_as_before_for_npm(self):
+        for version, scripts in (("1.0.0", {}), ("1.1.0", {"postinstall": "node x.js"})):
+            self.cached("npm", "left-pad", version, "left-pad-%s.tgz" % version, write_tar, {
+                "package/package.json": json.dumps({"name": "left-pad", "version": version, "scripts": scripts}).encode()})
+        old, new = self.locks(npm_lock({"left-pad": "1.0.0"}), npm_lock({"left-pad": "1.1.0"}), "package-lock.json")
+        self.assertEqual(self.run_lock(old, new, "--type", "both"), self.run_lock(old, new))
 
     def test_clean_npm_upgrade_exits_0(self):
         files = {"package/package.json": b'{"name": "left-pad", "version": "%s"}',

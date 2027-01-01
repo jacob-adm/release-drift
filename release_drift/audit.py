@@ -48,6 +48,7 @@ _PACKAGE = {
     "added": "new package, not compared",
     "removed": "package removed",
     "skipped": "not compared: %s",
+    "not-compared": "not compared: %s",
     "error": "could not be compared: %s",
 }
 
