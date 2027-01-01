@@ -10,9 +10,11 @@ import tempfile
 from . import __version__, audit
 from .archive import ArtifactError, read_artifact
 from .compare import OPTIONAL_INFORMATIONAL, CompareError, _git, diff, is_finding, source
-from .fetch import FetchError, NotPublished, fetch
-from .lockfile import PYPI, LockfileError, artifact_pair, changes, read_lockfile, wheel_only
+from .fetch import FetchError, fetch
+from .lockfile import (PYPI, LockfileError, artifact_pair, both_pairs, changes, read_lockfile,
+                       wheel_only)
 from .provenance import provenance
+from .scan import surfaces
 
 _ESCAPES = {"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"}
 # Shown as \uXXXX: line and paragraph separators, and the controls that reorder bidirectional text.
@@ -216,7 +218,7 @@ def run_lockfile(args, quiet, out):
         for name, before, after in upgraded:
             try:
                 if args.kind == "both" and new_reg == PYPI:
-                    pkg, rebuilt = _both(name, before, after, cache)
+                    pkg, rebuilt = _both(name, before, after, cache, args.no_provenance)
                     quiet_records.update((name, before, after) + r for r in rebuilt)
                 else:
                     paths = artifact_pair(new_reg, name, before, after, cache, args.kind)
@@ -245,26 +247,29 @@ def run_lockfile(args, quiet, out):
     return code
 
 
-def _both(name, before, after, cache):
-    """Compare the sdists and the wheels of one PyPI upgrade. Returns (records, those that are
-    only information). A kind that could not be compared is a package record: not-compared when
-    it is not published in both versions, error when it failed. What the other kind shows is
-    kept. If neither kind is published in both versions, that is an error."""
-    records, rebuilt, missing = [], set(), []
-    for kind in ("sdist", "wheel"):
+def _both(name, before, after, cache, offline):
+    """Compare the sdist and the wheels of one PyPI upgrade. Returns (records, those that are only
+    information). A file that could not be downloaded or read is an error record, and what the
+    others show is kept."""
+    records, rebuilt = [], set()
+    jobs, notes = both_pairs(name, before, after, cache, offline)
+    for kind, paths in jobs:
         try:
-            old, new = artifact_pair(PYPI, name, before, after, cache, kind, near=True)
-            found = diff(read_artifact(old), read_artifact(new))
-            if kind == "wheel":
-                found, rebuilt = wheel_only(records, found, os.path.basename(new))
-            records += sorted(found)
-        except NotPublished as exc:
-            missing.append(("package", "not-compared", "-", "%s: %s" % (kind, exc)))
+            old, new = map(read_artifact, paths())
+            found = diff(old, new)
+            if old.kind != new.kind:
+                # The same dependencies are in another file, so they are not new.
+                known = {d for cat, _, d, _ in surfaces(old) if cat == "dependency"}
+                found = [r for r in found if r[0] != "dependency" or r[3] not in known]
         except (ArtifactError, CompareError, FetchError, OSError) as exc:
             records.append(("package", "error", "-", "%s: %s" % (kind, exc)))
-    if len(missing) == 2:
-        raise FetchError("; ".join(r[3] for r in missing))
-    return records + missing, rebuilt
+            continue
+        if kind == "wheel":
+            found, quiet = wheel_only(records, found, os.path.basename(new.path))
+            # A file of the sdist can be named like one in the wheel: that one still counts.
+            rebuilt |= quiet - set(records)
+        records += sorted(found)
+    return records + [("package", "not-compared", "-", text) for text in notes], rebuilt
 
 
 def _lockfile_result(args, registry, records, quiet, quiet_records=()):

@@ -9,8 +9,8 @@ import json
 import os
 import re
 
-from .fetch import (_FILENAME, _NPM_NAME, _PYPI_NAME, _VERSION, MAX_DOWNLOAD, FetchError,
-                    NotPublished, _get, check_digest, fetch, pypi_files)
+from .fetch import (_FILENAME, _NPM_NAME, _PYPI_NAME, _VERSION, MAX_DOWNLOAD, FetchError, _get,
+                    check_digest, fetch, pypi_files)
 
 NPM, PYPI = "npm", "pypi"
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*===?\s*([^\s;#\\]+)")
@@ -152,21 +152,17 @@ def _cached(directory, kind):
     return [n for n in names if not n.endswith(".whl")]
 
 
-def _pure(tags):
-    """The one tag of a wheel for every platform, if there is exactly one."""
-    found = [t for t in tags if t.endswith("-none-any")]
-    return found[0] if len(found) == 1 else None
-
-
-def artifact_pair(registry, name, old, new, cache, kind="sdist", near=False):
-    """Paths of the OLD and NEW artifacts of NAME, from CACHE or downloaded into it.
-    Wheels are paired by file tag; sdist and npm take the one file of each version.
-    NEAR prefers the wheel for Linux on x86-64, and pairs two wheels for every platform
-    whose tags differ (py2.py3-none-any and py3-none-any)."""
-    # The name and versions come from the lockfile and become directories under CACHE.
+def _check_names(registry, name, *versions):
+    """The name and versions come from the lockfile and become directories under the cache."""
     if not (_PYPI_NAME if registry == PYPI else _NPM_NAME).match(name) or \
-            not all(_VERSION.match(v) for v in (old, new)):
+            not all(_VERSION.match(v) for v in versions):
         raise FetchError("invalid %s name or version" % ("PyPI" if registry == PYPI else "npm"))
+
+
+def artifact_pair(registry, name, old, new, cache, kind="sdist"):
+    """Paths of the OLD and NEW artifacts of NAME, from CACHE or downloaded into it.
+    Wheels are paired by file tag; sdist and npm take the one file of each version."""
+    _check_names(registry, name, old, new)
     dirs = [os.path.join(cache, registry, name.replace("/", "+"), v) for v in (old, new)]
     picked = []
     for version, directory in zip((old, new), dirs):
@@ -180,16 +176,12 @@ def artifact_pair(registry, name, old, new, cache, kind="sdist", near=False):
                 files = _cached(directory, kind if registry == PYPI else "sdist")
         picked.append(files)
     if registry == PYPI and kind == "wheel":
-        sides = [set(map(_wheel_tag, files)) for files in picked]
-        common = sorted(sides[0] & sides[1])
-        if near:
-            common.sort(key=lambda tag: not ("manylinux" in tag and "x86_64" in tag))
-        tags = common[:1] * 2 or ([_pure(side) for side in sides] if near else [])
-        if not all(tags) or not tags:
-            raise NotPublished("%s %s and %s share no wheel tag" % (name, old, new))
+        common = sorted(set(map(_wheel_tag, picked[0])) & set(map(_wheel_tag, picked[1])))
+        if not common:
+            raise FetchError("%s %s and %s share no wheel tag" % (name, old, new))
         out = []
-        for version, directory, files, tag in zip((old, new), dirs, picked, tags):
-            filename = [f for f in files if _wheel_tag(f) == tag][0]
+        for version, directory, files in zip((old, new), dirs, picked):
+            filename = [f for f in files if _wheel_tag(f) == common[0]][0]
             path = os.path.join(directory, filename)
             if not os.path.exists(path):
                 _fetch_one_wheel(name, version, filename, directory)
@@ -202,18 +194,107 @@ def artifact_pair(registry, name, old, new, cache, kind="sdist", near=False):
 
 
 def _fetch_one_wheel(name, version, filename, directory):
+    for entry in pypi_files(name, version):
+        if entry[0] == filename:
+            return _save(entry, directory)
+    raise FetchError("%s %s has no file %s" % (name, version, filename))
+
+
+def _save(entry, directory):
+    """Download one file of pypi_files into DIRECTORY after checking its name and digest."""
+    filename, url, algorithm, digest, _ = entry
     if not _FILENAME.match(filename):
         raise FetchError("refusing file name %r" % filename)
-    for fname, url, algorithm, digest, _ in pypi_files(name, version):
-        if fname == filename:
-            data = _get(url, MAX_DOWNLOAD)
-            check_digest(data, algorithm, digest)
-            tmp = os.path.join(directory, "." + filename)
-            with open(tmp, "wb") as fh:
-                fh.write(data)
-            os.replace(tmp, os.path.join(directory, filename))
-            return
-    raise FetchError("%s %s has no file %s" % (name, version, filename))
+    data = _get(url, MAX_DOWNLOAD)
+    check_digest(data, algorithm, digest)
+    tmp = os.path.join(directory, "." + filename)
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, os.path.join(directory, filename))
+
+
+# --- the sdist and the wheel of one upgrade ------------------------------------------------
+
+def _linux(tag):
+    return "manylinux" in tag and "x86_64" in tag
+
+
+def _python(tag):
+    """The Python and ABI parts of a tag, without a build number: (cp312, cp312)."""
+    parts = tag.split("-")
+    return tuple(parts[1:3] if tag[:1].isdigit() else parts[:2])
+
+
+def _pick_wheels(names, other):
+    """The wheels to compare, of a version's wheel NAMES: every one that is for every platform,
+    and one for Linux on x86-64; if there is neither, one of the rest. OTHER has the old version's
+    tags. pip prefers a build number (1-cp312-...), and then like is compared with like."""
+    def rank(name):
+        tag = _wheel_tag(name)
+        return (not tag[:1].isdigit(), tag not in other, _python(tag) not in map(_python, other), name)
+    pure = sorted(n for n in names if _wheel_tag(n).endswith("-none-any"))
+    linux = sorted((n for n in names if _linux(_wheel_tag(n))), key=rank)
+    return pure + linux[:1] or sorted(names, key=rank)[:1]
+
+
+def _partner(name, olds):
+    """The wheel of the old version's OLDS that is closest to the new wheel NAME."""
+    tag = _wheel_tag(name) or ""
+    return min(olds, key=lambda o: (_wheel_tag(o) != tag, _linux(_wheel_tag(o)) != _linux(tag),
+                                    _python(_wheel_tag(o)) != _python(tag),
+                                    not _wheel_tag(o).endswith("-none-any"), o))
+
+
+def _listed(name, version, directory, offline):
+    """{"sdist": {file name: registry entry or None}, "wheel": ...} of one PyPI version. With
+    OFFLINE the files in DIRECTORY are the list, if there are any. Without it the registry's list
+    is used even then: the directory may hold only some of the files."""
+    if offline:
+        found = {kind: dict.fromkeys(_cached(directory, kind)) for kind in ("sdist", "wheel")}
+        if found["sdist"] or found["wheel"]:
+            return found
+    entries = pypi_files(name, version)
+    return {"sdist": {e[0]: e for e in entries if e[4] == "sdist"},
+            "wheel": {e[0]: e for e in entries if e[0].endswith(".whl")}}
+
+
+def _local(directory, filename, entry):
+    """The path of a listed file, downloaded into DIRECTORY unless it is there."""
+    if not _FILENAME.match(filename):
+        raise FetchError("refusing file name %r" % filename)
+    path = os.path.join(directory, filename)
+    if not os.path.exists(path):
+        os.makedirs(directory, exist_ok=True)
+        _save(entry, directory)
+    return path
+
+
+def both_pairs(name, old, new, cache, offline=False):
+    """What to compare for one PyPI upgrade: ([(kind, function that returns the two paths)], notes).
+
+    Everything starts from what NEW publishes, as that is what gets installed: its sdist and
+    wheels. Each is compared with OLD's closest file of the same kind, or, if OLD has none, with
+    OLD's file of the other kind. The notes say what was not compared."""
+    _check_names(PYPI, name, old, new)
+    dirs = [os.path.join(cache, PYPI, name, v) for v in (old, new)]
+    was, now = (_listed(name, v, d, offline) for v, d in zip((old, new), dirs))
+    if not was["sdist"] and not was["wheel"]:
+        raise FetchError("%s %s has no sdist and no wheel" % (name, old))
+    jobs, notes = [], []
+    for kind, other in (("sdist", "wheel"), ("wheel", "sdist")):
+        if not now[kind]:
+            notes.append("%s %s has no %s" % (name, new, kind))
+            continue
+        picked = sorted(now[kind]) if kind == "sdist" else _pick_wheels(
+            now[kind], set(map(_wheel_tag, was["wheel"])))
+        if len(now[kind]) > len(picked):
+            notes.append("%d more wheel(s) of %s %s" % (len(now[kind]) - len(picked), name, new))
+        source = was[kind] or was[other]
+        for file in picked:
+            before = _partner(file, source) if source is was["wheel"] else min(source)
+            jobs.append((kind, lambda b=before, f=file, s=source, k=kind: (
+                _local(dirs[0], b, s[b]), _local(dirs[1], f, now[k][f]))))
+    return jobs, notes
 
 
 # Records whose DETAIL says all there is to know, so one of the sdist is not told again for the wheel.

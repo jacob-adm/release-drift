@@ -268,18 +268,24 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
   compared separately. Python packages are matched by normalized name.
 - Downloads use `fetch`, so digests are checked against the registry. PyPI packages are compared
   as sdists, or with `--type wheel` as the wheels of both versions that share a file tag.
-- `--type both` (PyPI only) compares the sdists and the wheels of each upgrade, because pip installs
-  the wheel when there is one. The wheel's records are those the sdists do not have:
-  - Their PATH starts with the wheel's file name, as in `demo-1.1-py3-none-any.whl/demo_init.pth`.
-  - A `dependency`, `blob`, `source-map` or `url-host` with the same DETAIL, and a `file` record for
-    the same path (with or without `src/`), is printed once, for the sdist.
-  - `native changed`, and a `blob` inside that file, do not set exit status 1: a release rebuilds its
-    compiled files. A change hidden in a rebuilt file is therefore only listed. `native added` counts.
-  - One pair of wheels is compared: one for Linux on x86-64 if both versions have it, otherwise the
-    first tag they share, otherwise the wheels for every platform (`py2.py3-none-any` and
-    `py3-none-any`). Wheels for other platforms are not compared.
-  - A kind that is not published in both versions is a `not-compared` record. If neither kind is, or a
-    download or file cannot be read, that is an `error`; what the other kind shows is still printed.
+- `--type both` (PyPI only) compares the sdist and the wheels of each upgrade, because pip installs a
+  wheel when there is one for the machine. It starts from the files the new version publishes:
+  - Its sdist, every wheel for every platform (`...-none-any.whl`) and one wheel for Linux on x86-64
+    are compared; if it has neither of those wheels, one other. **Other wheels are not compared**: an
+    upgrade that is bad only in the wheel for Windows, or for one Python version, can be missed. A
+    `not-compared` record gives their number.
+  - Each is compared with the old version's file of the same kind that is closest to it, or, if there
+    is none, with its file of the other kind. Renaming a wheel therefore does not avoid the check.
+  - Records of a wheel have its file name before the PATH, as in
+    `demo-1.1-py3-none-any.whl/demo_init.pth`. A `dependency`, `blob`, `source-map` or `url-host` with
+    the same DETAIL as one of the sdist, and a `file` record for the same path (with or without
+    `src/`), is printed once, for the sdist.
+  - `native changed` in a wheel, and a `blob` inside that file, do not set exit status 1: a release
+    rebuilds its compiled files. A change hidden in a rebuilt file is therefore only listed.
+    `native added` counts.
+  - If one file cannot be downloaded or read, that is an `error`, and what the others show is printed.
+  - The registry's list of files is used even if `--cache` holds some of them. With
+    `--no-provenance`, the files in the cache are the list, if there are any.
 - `--cache DIR` keeps the downloads in `DIR/REGISTRY/NAME/VERSION/` and uses files already there
   without downloading them again or checking their digest. Without it, downloads go to a temporary
   directory that is removed afterwards.
@@ -295,7 +301,7 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
 | `added` | The package is only in NEW. It is not compared. |
 | `removed` | The package is only in OLD. |
 | `skipped` | An entry in NEW that is not installed from the registry (a link, git or file source, an editable install, a line that is not a pin, or an npm entry whose `resolved` URL is not the registry's tarball of its name and version, which npm installs instead). DETAIL says which. |
-| `not-compared` | With `--type both`: the sdist or the wheel is not published in both versions. DETAIL says which. |
+| `not-compared` | With `--type both`: the new version has no sdist or no wheel, or has more wheels than were compared. DETAIL says which. |
 | `error` | The package could not be downloaded or read. DETAIL is the error. |
 
 Exit status is 2 if any package has an `error` record, otherwise 1 if any upgraded package has a

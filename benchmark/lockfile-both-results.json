@@ -138,7 +138,7 @@
   },
   "both": {
    "exit": 1,
-   "bytes": 849701,
+   "bytes": 987451,
    "errors": [],
    "findings": [
     [
@@ -701,7 +701,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 1711687,
+   "bytes": 2071306,
    "errors": [],
    "findings": []
   }
@@ -1147,7 +1147,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 1758520,
+   "bytes": 1814723,
    "errors": [],
    "findings": []
   }
@@ -1213,7 +1213,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 19871350,
+   "bytes": 20430354,
    "errors": [],
    "findings": []
   }
@@ -1231,7 +1231,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 703753,
+   "bytes": 825982,
    "errors": [],
    "findings": []
   }
@@ -1267,7 +1267,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 414081,
+   "bytes": 446551,
    "errors": [],
    "findings": []
   }
@@ -1321,7 +1321,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 831827,
+   "bytes": 1257102,
    "errors": [],
    "findings": []
   }
@@ -1393,7 +1393,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 258487,
+   "bytes": 559794,
    "errors": [],
    "findings": []
   }
@@ -1543,7 +1543,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 833389,
+   "bytes": 997263,
    "errors": [],
    "findings": []
   }
@@ -1781,7 +1781,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 30629083,
+   "bytes": 34768582,
    "errors": [],
    "findings": []
   }
@@ -1799,7 +1799,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 1478494,
+   "bytes": 1573922,
    "errors": [],
    "findings": []
   }
@@ -1907,7 +1907,7 @@
   },
   "both": {
    "exit": 0,
-   "bytes": 2456631,
+   "bytes": 2453255,
    "errors": [],
    "findings": []
   }

@@ -27,10 +27,6 @@ class FetchError(Exception):
     pass
 
 
-class NotPublished(FetchError):
-    """The registry answered, and the version has no file of the kind asked for."""
-
-
 class _HttpsOnly(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).scheme != "https":
@@ -122,8 +118,8 @@ def fetch(registry, name, version, directory, kind="sdist"):
         if wanted:
             files = [f for f in files if f[4] in wanted]
         if not files:
-            raise NotPublished("%s %s has no %s on PyPI; choose another with --type (sdist, wheel, all)"
-                               % (name, version, kind))
+            raise FetchError("%s %s has no %s on PyPI; choose another with --type (sdist, wheel, all)"
+                             % (name, version, kind))
     else:
         files = npm_files(name, version)
     if not os.path.isdir(directory):
