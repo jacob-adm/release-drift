@@ -229,6 +229,14 @@ class Command(TempCase):
                     wheel=({}, bad), tags=(linux, "py3-none-any"), more=[("1.0", "py3-none-win32", bad)]),
                 "already in one, and no wheel for Linux": dict(
                     wheel=(bad, bad), tags=("py3-none-win32", "py3-none-any")),
+                "already in another wheel for Linux": dict(
+                    wheel=({}, bad), tags=(linux, "py3-none-manylinux_2_17_x86_64"),
+                    more=[("1.0", "py3-none-manylinux_2_99_x86_64", bad)]),
+                "the same, for the same Python": dict(
+                    wheel=({}, bad), tags=(linux, "cp310-cp310-manylinux_2_17_x86_64"),
+                    more=[("1.0", "cp310-cp310-manylinux_2_17_x86_64", bad)]),
+                "the highest build number": dict(tags=(linux, linux), more=[
+                    ("1.1", "9-" + linux, {}), ("1.1", "10-" + linux, bad)]),
                 "a build number": dict(more=[("1.1", "1-py3-none-any", bad)]),
                 "a build number, for Linux": dict(tags=(linux, linux), more=[("1.1", "1-" + linux, bad)]),
                 "only for a Mac": dict(wheel=({}, bad), tags=(linux, "cp312-cp312-macosx_11_0_arm64"))}.items():
@@ -269,6 +277,23 @@ class Command(TempCase):
             paths = artifact_pair("pypi", "demo", "1.0", "1.1", self.cache, "wheel")
         self.assertEqual([os.path.basename(p) for p in paths], ["demo-%s-%s.whl" % (v, mac) for v in ("1.0", "1.1")])
         self.assertEqual(got.call_count, 2)
+
+    def test_both_a_startup_file_that_every_old_wheel_has_is_known(self):
+        had, linux = {"x.pth": MALICIOUS_PTH}, "cp3%d-cp3%d-manylinux_2_17_x86_64"
+        code, result = self.both(wheel=(had, had), tags=(linux % (12, 12),) * 2, more=[
+            ("1.0", linux % (11, 11), had), ("1.1", linux % (11, 11), had)])
+        self.assertEqual((code, self.rules(result)), (0, []))
+
+    def test_both_pairs_wheels_for_a_mac(self):
+        elf, arm = b"\x7fELF\x02\x01\x01" + b"\0" * 9, "cp312-cp312-macosx_1%d_0_arm64"
+        for name, args in {"one more platform": dict(tags=(arm % 1, arm % 1), more=[
+                               ("1.1", "cp312-cp312-macosx_10_13_x86_64", {"c.so": elf})]),
+                           "a newer system": dict(tags=(arm % 1, arm % 2))}.items():
+            with self.subTest(name):
+                self.tearDown()
+                self.setUp()
+                code, result = self.both(wheel=({"c.so": elf},) * 2, **args)
+                self.assertEqual((code, self.rules(result)), (0, []))
 
     def test_both_says_how_many_wheels_it_left_out(self):
         linux = "cp3%d-cp3%d-manylinux_2_17_x86_64"

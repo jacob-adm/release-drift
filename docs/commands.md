@@ -277,6 +277,9 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
   - Each is compared with the closest file of the old version: the same kind and platform, otherwise
     another of those above, otherwise its file of the other kind. Renaming a wheel therefore does not
     avoid the check. File names are read as pip reads them, in any case and with sets such as `py2.py3`.
+  - In a wheel, a `pth`, `startup` or `pyc-only` file counts as known only if every old wheel for the
+    same platform has it, as some of them may never have been compared. Those wheels are downloaded
+    only when the new one has such a file.
   - Records of a wheel have its file name before the PATH, as in
     `demo-1.1-py3-none-any.whl/demo_init.pth`. A `dependency`, `blob`, `source-map` or `url-host` with
     the same DETAIL as one of the sdist, and a `file` record for the same path (with or without

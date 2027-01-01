@@ -220,45 +220,53 @@ def _save(entry, directory):
 
 # --- the sdist and the wheel of one upgrade ------------------------------------------------
 
-_Tag = collections.namedtuple("_Tag", "build python group")
+_Tag = collections.namedtuple("_Tag", "build python platform group")
 
 
 def _tag(filename):
     """What a wheel's file name says, read as pip reads it: without regard to case, and with each
-    part a set ("py2.py3"). GROUP is "any" for a wheel that installs on every platform, "linux" for
-    Linux on x86-64, otherwise "other"."""
+    part a set ("py2.py3"). BUILD is its number, -1 without one. GROUP is "any" for a wheel that
+    installs on every platform, "linux" for Linux on x86-64, otherwise the platforms without their
+    versions, so that macosx_11_0_arm64 and macosx_12_0_arm64 are one group."""
     parts = filename[:-len(".whl")].lower().split("-")
-    platforms = parts[-1].split(".")
-    group = ("any" if "any" in platforms else "linux" if any(
-        "linux" in p and p.endswith("x86_64") and not p.startswith("musl") for p in platforms) else "other")
-    return _Tag(parts[2] if len(parts) > 5 else "", tuple(frozenset(p.split(".")) for p in parts[-3:-1]), group)
+    build = re.match("[0-9]+", parts[2]) if len(parts) > 5 else None
+    platform = frozenset(parts[-1].split("."))
+    group = ("any" if "any" in platform else "linux" if any(
+        "linux" in p and p.endswith("x86_64") and not p.startswith("musl") for p in platform)
+        else frozenset(re.sub("_[0-9]+_[0-9]+_", "_", p) for p in platform))
+    return _Tag(int(build.group()) if build else -1, tuple(frozenset(p.split(".")) for p in parts[-3:-1]),
+                platform, group)
 
 
 def _pick_wheels(names, olds):
     """The wheels to compare, of a version's wheel NAMES: every one that is for every platform,
-    and one for Linux on x86-64; if there is neither, one of the rest. pip prefers a build number
-    (1-cp312-...); after that, one whose Python the old version's wheels OLDS have."""
-    known = {_tag(o).python for o in olds if _tag(o).group != "any"}
+    and one for Linux on x86-64; if there is neither, one of the rest. Of several, the one with the
+    highest build number (1-cp312-...), as pip prefers it; then one whose Python and platform a
+    wheel of the old version, in OLDS, has."""
+    known = {_tag(o)[1:] for o in olds}
+    pythons = {(t[0], t[2]) for t in known}
 
     def rank(name):
-        return not _tag(name).build, _tag(name).python not in known, name
-    groups = {g: sorted((n for n in names if _tag(n).group == g), key=rank) for g in ("any", "linux", "other")}
-    return groups["any"] + groups["linux"][:1] or groups["other"][:1]
+        tag = _tag(name)
+        return -tag.build, tag[1:] not in known, (tag.python, tag.group) not in pythons, name
+    ranked = sorted(names, key=rank)
+    pure = [n for n in ranked if _tag(n).group == "any"]
+    return pure + [n for n in ranked if _tag(n).group == "linux"][:1] or ranked[:1]
 
 
 def _before(name, was):
-    """(kind, file name) of the old version's file to compare the new wheel NAME with: the wheel
-    with the same tags, one of the same group, one that would have been compared when the old version
-    was new, the sdist, any wheel. A file that was never compared comes last, because what is in it
-    would count as known."""
-    new, wheels = _tag(name), sorted(was["wheel"])
-    same = [w for w in wheels if w.lower().split("-")[2:] == name.lower().split("-")[2:]]
-    group = [w for w in wheels if _tag(w).group == new.group != "other"]
-    seen = [w for w in wheels if _tag(w).group != "other"]
-    for kind, files in (("wheel", same), ("wheel", group), ("wheel", seen),
-                        ("sdist", sorted(was["sdist"])), ("wheel", wheels)):
-        if files:
-            return kind, min(files, key=lambda f: (kind == "wheel" and _tag(f).python != new.python, f))
+    """(kind, file name, others) of the old version's file to compare the new wheel NAME with: a
+    wheel of the same group, one for every platform or for Linux, the sdist, any wheel. OTHERS are
+    the old wheels of the same group as that file: some may never have been compared."""
+    new, groups = _tag(name), collections.defaultdict(list)
+    for wheel in sorted(was["wheel"]):
+        groups[_tag(wheel).group].append(wheel)
+    files = groups.get(new.group) or groups.get("linux") or groups.get("any")
+    if not files and was["sdist"]:
+        return "sdist", min(was["sdist"]), []
+    files = files or sorted(was["wheel"])
+    best = min(files, key=lambda f: (_tag(f).python != new.python, _tag(f).platform != new.platform, f))
+    return "wheel", best, [f for f in files if f != best]
 
 
 def _listed(name, version, directory, offline):
@@ -286,7 +294,8 @@ def _local(directory, filename, entry):
 
 
 def both_pairs(name, old, new, cache, offline=False):
-    """What to compare for one PyPI upgrade: ([(kind, function that returns the two paths)], notes).
+    """What to compare for one PyPI upgrade: ([(kind, function that returns the two paths, function
+    that returns the paths of the old wheels _before calls others)], notes).
 
     Everything starts from what NEW publishes, as that is what gets installed: its sdist and
     wheels. Each is compared with OLD's closest file of the same kind, or, if OLD has none, with
@@ -309,12 +318,13 @@ def both_pairs(name, old, new, cache, offline=False):
             notes.append("%d more wheel(s) of %s %s" % (len(now[kind]) - len(picked), name, new))
         for file in picked:
             if kind == "wheel":
-                source, before = _before(file, was)
+                source, before, others = _before(file, was)
             else:
-                source, before = ("sdist", min(was["sdist"])) if was["sdist"] else (
-                    "wheel", _pick_wheels(was["wheel"], ())[0])
+                source, before, others = ("sdist", min(was["sdist"]), []) if was["sdist"] else (
+                    "wheel", _pick_wheels(was["wheel"], ())[0], [])
             jobs.append((kind, lambda b=before, f=file, s=source, k=kind: (
-                _local(dirs[0], b, was[s][b]), _local(dirs[1], f, now[k][f]))))
+                _local(dirs[0], b, was[s][b]), _local(dirs[1], f, now[k][f])),
+                lambda o=others: [_local(dirs[0], n, was["wheel"][n]) for n in o]))
     return jobs, notes
 
 

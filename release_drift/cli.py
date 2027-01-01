@@ -247,13 +247,16 @@ def run_lockfile(args, quiet, out):
     return code
 
 
+AT_START = ("pth", "startup", "pyc-only")
+
+
 def _both(name, before, after, cache, offline):
     """Compare the sdist and the wheels of one PyPI upgrade. Returns (records, those that are only
     information). A file that could not be downloaded or read is an error record, and what the
     others show is kept."""
     records, rebuilt, sdist = [], set(), set()
     jobs, notes = both_pairs(name, before, after, cache, offline)
-    for kind, paths in jobs:
+    for kind, paths, others in jobs:
         try:
             old, new = map(read_artifact, paths())
             found = diff(old, new)
@@ -261,6 +264,11 @@ def _both(name, before, after, cache, offline):
                 # The same dependencies are in another file, so they are not new.
                 known = {d for cat, _, d, _ in surfaces(old) if cat == "dependency"}
                 found = [r for r in found if r[0] != "dependency" or r[3] not in known]
+            if kind == "wheel" and any(cat in AT_START for cat, _, _, _ in surfaces(new)):
+                # What runs at every start is known only if each such old wheel had it: one that
+                # was never compared may hold it, and its users are not those of the others.
+                found += [r for path in others() for r in diff(read_artifact(path), new)
+                          if r[0] in AT_START]
         except (ArtifactError, CompareError, FetchError, OSError) as exc:
             records.append(("package", "error", "-", "%s: %s" % (kind, exc)))
             continue
