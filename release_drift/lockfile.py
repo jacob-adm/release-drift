@@ -5,6 +5,7 @@ Formats, detected from content: npm package-lock.json or npm-shrinkwrap.json
 (lockfileVersion 1-3), pinned requirements (NAME==VERSION, as pip-compile and
 uv export write them), and uv.lock or poetry.lock (TOML, needs Python 3.11+)."""
 
+import collections
 import json
 import os
 import re
@@ -178,6 +179,10 @@ def artifact_pair(registry, name, old, new, cache, kind="sdist"):
     if registry == PYPI and kind == "wheel":
         common = sorted(set(map(_wheel_tag, picked[0])) & set(map(_wheel_tag, picked[1])))
         if not common:
+            # The cache may hold only some of a version's wheels: the registry has the list.
+            picked = [[f[0] for f in pypi_files(name, v) if f[0].endswith(".whl")] for v in (old, new)]
+            common = sorted(set(map(_wheel_tag, picked[0])) & set(map(_wheel_tag, picked[1])))
+        if not common:
             raise FetchError("%s %s and %s share no wheel tag" % (name, old, new))
         out = []
         for version, directory, files in zip((old, new), dirs, picked):
@@ -215,34 +220,45 @@ def _save(entry, directory):
 
 # --- the sdist and the wheel of one upgrade ------------------------------------------------
 
-def _linux(tag):
-    return "manylinux" in tag and "x86_64" in tag
+_Tag = collections.namedtuple("_Tag", "build python group")
 
 
-def _python(tag):
-    """The Python and ABI parts of a tag, without a build number: (cp312, cp312)."""
-    parts = tag.split("-")
-    return tuple(parts[1:3] if tag[:1].isdigit() else parts[:2])
+def _tag(filename):
+    """What a wheel's file name says, read as pip reads it: without regard to case, and with each
+    part a set ("py2.py3"). GROUP is "any" for a wheel that installs on every platform, "linux" for
+    Linux on x86-64, otherwise "other"."""
+    parts = filename[:-len(".whl")].lower().split("-")
+    platforms = parts[-1].split(".")
+    group = ("any" if "any" in platforms else "linux" if any(
+        "linux" in p and p.endswith("x86_64") and not p.startswith("musl") for p in platforms) else "other")
+    return _Tag(parts[2] if len(parts) > 5 else "", tuple(frozenset(p.split(".")) for p in parts[-3:-1]), group)
 
 
-def _pick_wheels(names, other):
+def _pick_wheels(names, olds):
     """The wheels to compare, of a version's wheel NAMES: every one that is for every platform,
-    and one for Linux on x86-64; if there is neither, one of the rest. OTHER has the old version's
-    tags. pip prefers a build number (1-cp312-...), and then like is compared with like."""
+    and one for Linux on x86-64; if there is neither, one of the rest. pip prefers a build number
+    (1-cp312-...); after that, one whose Python the old version's wheels OLDS have."""
+    known = {_tag(o).python for o in olds if _tag(o).group != "any"}
+
     def rank(name):
-        tag = _wheel_tag(name)
-        return (not tag[:1].isdigit(), tag not in other, _python(tag) not in map(_python, other), name)
-    pure = sorted(n for n in names if _wheel_tag(n).endswith("-none-any"))
-    linux = sorted((n for n in names if _linux(_wheel_tag(n))), key=rank)
-    return pure + linux[:1] or sorted(names, key=rank)[:1]
+        return not _tag(name).build, _tag(name).python not in known, name
+    groups = {g: sorted((n for n in names if _tag(n).group == g), key=rank) for g in ("any", "linux", "other")}
+    return groups["any"] + groups["linux"][:1] or groups["other"][:1]
 
 
-def _partner(name, olds):
-    """The wheel of the old version's OLDS that is closest to the new wheel NAME."""
-    tag = _wheel_tag(name) or ""
-    return min(olds, key=lambda o: (_wheel_tag(o) != tag, _linux(_wheel_tag(o)) != _linux(tag),
-                                    _python(_wheel_tag(o)) != _python(tag),
-                                    not _wheel_tag(o).endswith("-none-any"), o))
+def _before(name, was):
+    """(kind, file name) of the old version's file to compare the new wheel NAME with: the wheel
+    with the same tags, one of the same group, one that would have been compared when the old version
+    was new, the sdist, any wheel. A file that was never compared comes last, because what is in it
+    would count as known."""
+    new, wheels = _tag(name), sorted(was["wheel"])
+    same = [w for w in wheels if w.lower().split("-")[2:] == name.lower().split("-")[2:]]
+    group = [w for w in wheels if _tag(w).group == new.group != "other"]
+    seen = [w for w in wheels if _tag(w).group != "other"]
+    for kind, files in (("wheel", same), ("wheel", group), ("wheel", seen),
+                        ("sdist", sorted(was["sdist"])), ("wheel", wheels)):
+        if files:
+            return kind, min(files, key=lambda f: (kind == "wheel" and _tag(f).python != new.python, f))
 
 
 def _listed(name, version, directory, offline):
@@ -278,22 +294,27 @@ def both_pairs(name, old, new, cache, offline=False):
     _check_names(PYPI, name, old, new)
     dirs = [os.path.join(cache, PYPI, name, v) for v in (old, new)]
     was, now = (_listed(name, v, d, offline) for v, d in zip((old, new), dirs))
-    if not was["sdist"] and not was["wheel"]:
-        raise FetchError("%s %s has no sdist and no wheel" % (name, old))
+    for version, files in ((old, was), (new, now)):
+        if not files["sdist"] and not files["wheel"]:
+            raise FetchError("%s %s has no sdist and no wheel" % (name, version))
     jobs, notes = [], []
-    for kind, other in (("sdist", "wheel"), ("wheel", "sdist")):
+    for kind in ("sdist", "wheel"):
         if not now[kind]:
-            notes.append("%s %s has no %s" % (name, new, kind))
+            # With OFFLINE the cache is all that is known, and it may be incomplete.
+            notes.append(("no %s of %s %s in the cache" if offline else "no %s of %s %s is published")
+                         % (kind, name, new))
             continue
-        picked = sorted(now[kind]) if kind == "sdist" else _pick_wheels(
-            now[kind], set(map(_wheel_tag, was["wheel"])))
+        picked = sorted(now[kind]) if kind == "sdist" else _pick_wheels(now[kind], was["wheel"])
         if len(now[kind]) > len(picked):
             notes.append("%d more wheel(s) of %s %s" % (len(now[kind]) - len(picked), name, new))
-        source = was[kind] or was[other]
         for file in picked:
-            before = _partner(file, source) if source is was["wheel"] else min(source)
+            if kind == "wheel":
+                source, before = _before(file, was)
+            else:
+                source, before = ("sdist", min(was["sdist"])) if was["sdist"] else (
+                    "wheel", _pick_wheels(was["wheel"], ())[0])
             jobs.append((kind, lambda b=before, f=file, s=source, k=kind: (
-                _local(dirs[0], b, s[b]), _local(dirs[1], f, now[k][f]))))
+                _local(dirs[0], b, was[s][b]), _local(dirs[1], f, now[k][f]))))
     return jobs, notes
 
 

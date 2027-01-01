@@ -274,8 +274,9 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
     are compared; if it has neither of those wheels, one other. **Other wheels are not compared**: an
     upgrade that is bad only in the wheel for Windows, or for one Python version, can be missed. A
     `not-compared` record gives their number.
-  - Each is compared with the old version's file of the same kind that is closest to it, or, if there
-    is none, with its file of the other kind. Renaming a wheel therefore does not avoid the check.
+  - Each is compared with the closest file of the old version: the same kind and platform, otherwise
+    another of those above, otherwise its file of the other kind. Renaming a wheel therefore does not
+    avoid the check. File names are read as pip reads them, in any case and with sets such as `py2.py3`.
   - Records of a wheel have its file name before the PATH, as in
     `demo-1.1-py3-none-any.whl/demo_init.pth`. A `dependency`, `blob`, `source-map` or `url-host` with
     the same DETAIL as one of the sdist, and a `file` record for the same path (with or without
@@ -285,7 +286,8 @@ release-drift lockfile /tmp/old-requirements.txt requirements.txt
     `native added` counts.
   - If one file cannot be downloaded or read, that is an `error`, and what the others show is printed.
   - The registry's list of files is used even if `--cache` holds some of them. With
-    `--no-provenance`, the files in the cache are the list, if there are any.
+    `--no-provenance`, the files in the cache are the list, if there are any. Nothing then says that
+    a file is missing from the cache, except when it has no sdist or no wheel at all.
 - `--cache DIR` keeps the downloads in `DIR/REGISTRY/NAME/VERSION/` and uses files already there
   without downloading them again or checking their digest. Without it, downloads go to a temporary
   directory that is removed afterwards.

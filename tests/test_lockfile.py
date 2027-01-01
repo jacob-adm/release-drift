@@ -13,7 +13,7 @@ from unittest import mock
 from fixtures import MALICIOUS_PTH, TempCase, run_cli, wheel_files, write_tar, write_zip
 
 from release_drift import cli, fetch
-from release_drift.lockfile import changes, read_lockfile
+from release_drift.lockfile import artifact_pair, changes, read_lockfile
 
 
 def npm_lock(deps):
@@ -129,7 +129,8 @@ class Command(TempCase):
 
         def registry(name, version):
             names = os.listdir(os.path.join(self.cache, "pypi", "demo", version)) + [n for v, n in unread if v == version]
-            return [(n, "https://x.invalid/" + n, "sha256", "0", "bdist_wheel" if n.endswith(".whl") else "sdist")
+            kinds = {".whl": "bdist_wheel", ".egg": "bdist_egg"}
+            return [(n, "https://x.invalid/" + n, "sha256", "0", kinds.get(n[-4:], "sdist"))
                     for n in sorted(set(names))]
         out = io.TextIOWrapper(io.BytesIO())
         # In this process, so that the registry can be replaced: these tests use no network.
@@ -191,11 +192,11 @@ class Command(TempCase):
     def test_both_says_which_kind_is_not_published(self):
         code, result = self.both(sdist=(None, None), wheel=({}, {"demo_init.pth": MALICIOUS_PTH}))
         self.assertEqual((code, result["errors"], self.rules(result, "high")[0][0]), (1, [], "pth.added"))
-        self.assertEqual(self.said(result), ["demo 1.1 has no sdist"])
+        self.assertEqual(self.said(result), ["no sdist of demo 1.1 in the cache"])
 
     def test_both_when_the_new_version_has_no_wheel(self):
         code, result = self.both(wheel=({}, None))
-        self.assertEqual((code, result["errors"], self.said(result)), (0, [], ["demo 1.1 has no wheel"]))
+        self.assertEqual((code, result["errors"], self.said(result)), (0, [], ["no wheel of demo 1.1 in the cache"]))
 
     def test_both_a_first_wheel_is_compared_with_the_sdist(self):
         needs = b"Name: demo\nRequires-Dist: six\n"
@@ -219,6 +220,15 @@ class Command(TempCase):
                                              more=[("1.1", "py2-none-any", {})]),
                 "only for one platform now": dict(wheel=({}, bad), tags=("py3-none-any", linux)),
                 "for Linux beside one for all": dict(more=[("1.1", linux, bad)]),
+                "a second tag set": dict(more=[("1.1", "1-py3-abi3.none-any", bad)]),
+                "a platform twice": dict(more=[("1.1", "1-py3-none-any.any", bad)]),
+                "another case": dict(more=[("1.1", "1-py3-none-Any", bad)]),
+                "every platform and one more": dict(more=[("1.1", "1-py3-none-any.win_amd64", bad)]),
+                "Linux in another case": dict(more=[("1.1", "cp312-cp312-ManyLinux_2_17_X86_64", bad)]),
+                "already in a wheel nobody compared": dict(
+                    wheel=({}, bad), tags=(linux, "py3-none-any"), more=[("1.0", "py3-none-win32", bad)]),
+                "already in one, and no wheel for Linux": dict(
+                    wheel=(bad, bad), tags=("py3-none-win32", "py3-none-any")),
                 "a build number": dict(more=[("1.1", "1-py3-none-any", bad)]),
                 "a build number, for Linux": dict(tags=(linux, linux), more=[("1.1", "1-" + linux, bad)]),
                 "only for a Mac": dict(wheel=({}, bad), tags=(linux, "cp312-cp312-macosx_11_0_arm64"))}.items():
@@ -235,6 +245,30 @@ class Command(TempCase):
                                  tags=("cp311-cp311-" + a, "cp311-cp311-" + b),
                                  more=[("1.0", "cp310-cp310-" + a, {"c.cp310.so": elf})])
         self.assertEqual((code, self.rules(result)), (0, []))
+
+    def test_both_a_string_in_one_wheel_does_not_hide_it_in_another(self):
+        elf, blob = b"\x7fELF\x02\x01\x01" + b"\0" * 9, base64.b64encode(bytes(range(256)) * 3)
+        linux = "cp312-cp312-manylinux_2_17_x86_64"
+        code, result = self.both(wheel=({"demo/_n.so": elf}, {"demo/_n.so": elf + b"\n'" + blob + b"'\n"}), more=[
+            ("1.0", linux, {}), ("1.1", linux, {"demo/__init__.py": b"exec('" + blob + b"')\n"})])
+        self.assertEqual((code, self.rules(result)), (1, [("blob.added", "demo-1.1-%s.whl/demo/__init__.py" % linux)]))
+
+    def test_both_without_a_file_to_compare_is_an_error(self):
+        for sdist, wheel in ((({}, None), ({}, None)), ((None, {}), (None, {}))):
+            self.tearDown()
+            self.setUp()
+            code, result = self.both(sdist=sdist, wheel=wheel, unread=[("1.1", "demo-1.1-py3.egg"), ("1.0", "demo-1.0-py3.egg")])
+            self.assertEqual((code, len(result["errors"])), (2, 1))
+
+    def test_wheel_asks_the_registry_when_the_cache_holds_some_of_the_wheels(self):
+        mac, linux = "cp39-cp39-macosx_11_0_arm64", "cp312-cp312-manylinux_2_%d_x86_64"
+        for version, glibc in (("1.0", 17), ("1.1", 28)):
+            self.cached("pypi", "demo", version, "demo-%s-%s.whl" % (version, linux % glibc), write_zip, wheel_files(version))
+        with mock.patch("release_drift.lockfile.pypi_files", lambda n, v: [("demo-%s-%s.whl" % (v, mac),) + ("",) * 4]), \
+                mock.patch("release_drift.lockfile._fetch_one_wheel") as got:
+            paths = artifact_pair("pypi", "demo", "1.0", "1.1", self.cache, "wheel")
+        self.assertEqual([os.path.basename(p) for p in paths], ["demo-%s-%s.whl" % (v, mac) for v in ("1.0", "1.1")])
+        self.assertEqual(got.call_count, 2)
 
     def test_both_says_how_many_wheels_it_left_out(self):
         linux = "cp3%d-cp3%d-manylinux_2_17_x86_64"

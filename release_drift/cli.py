@@ -251,7 +251,7 @@ def _both(name, before, after, cache, offline):
     """Compare the sdist and the wheels of one PyPI upgrade. Returns (records, those that are only
     information). A file that could not be downloaded or read is an error record, and what the
     others show is kept."""
-    records, rebuilt = [], set()
+    records, rebuilt, sdist = [], set(), set()
     jobs, notes = both_pairs(name, before, after, cache, offline)
     for kind, paths in jobs:
         try:
@@ -265,9 +265,11 @@ def _both(name, before, after, cache, offline):
             records.append(("package", "error", "-", "%s: %s" % (kind, exc)))
             continue
         if kind == "wheel":
-            found, quiet = wheel_only(records, found, os.path.basename(new.path))
+            found, quiet = wheel_only(sdist, found, os.path.basename(new.path))
             # A file of the sdist can be named like one in the wheel: that one still counts.
-            rebuilt |= quiet - set(records)
+            rebuilt |= quiet - sdist
+        else:
+            sdist.update(found)
         records += sorted(found)
     return records + [("package", "not-compared", "-", text) for text in notes], rebuilt
 
