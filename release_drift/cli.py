@@ -264,8 +264,9 @@ def _both(name, before, after, cache, offline):
                 # The same dependencies are in another file, so they are not new.
                 known = {d for cat, _, d, _ in surfaces(old) if cat == "dependency"}
                 found = [r for r in found if r[0] != "dependency" or r[3] not in known]
-                # An sdist may hold a file that its build does not install.
-                found += [(cat, "added", path, d) for cat, path, d, _ in surfaces(new) if cat in AT_START]
+                if kind == "wheel":  # The old sdist may hold a file that its build does not install.
+                    found += [(cat, "added", path, d) for cat, path, d, _ in surfaces(new)
+                              if cat in AT_START]
             if kind == "wheel" and any(cat in AT_START for cat, _, _, _ in surfaces(new)):
                 # What runs at every start is known only if each such old wheel had it: one that
                 # was never compared may hold it, and its users are not those of the others.
