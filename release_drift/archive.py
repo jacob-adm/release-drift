@@ -23,8 +23,8 @@ except ImportError:  # Python built without lzma
     _DECOMPRESS_ERRORS = (zlib.error,)
 
 MAX_MEMBERS = 50000
+MAX_MEMBER_BYTES = 64 * 1024 * 1024  # except a compiled file: one of an ordinary wheel can be 300 MiB
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
-MAX_MEMBER_BYTES = MAX_TOTAL_BYTES  # one compiled file of an ordinary wheel can be 300 MiB
 MAX_HEADER_BYTES = 1024 * 1024
 
 WHEEL = "wheel"
@@ -89,6 +89,28 @@ def _link_target_ok(name, target):
     return True
 
 
+def native_format(data):
+    """Name the executable format the bytes start with, or None."""
+    head = data[:8]
+    if head.startswith(b"\x7fELF"):
+        return "ELF"
+    if head[:4] in (b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe"):
+        return "Mach-O"
+    if head[:4] == b"\xca\xfe\xba\xbe" and len(head) == 8:
+        # Java class files share this magic; their version number is 45 or more,
+        # a universal Mach-O's architecture count is small.
+        if int.from_bytes(head[4:8], "big") < 45:
+            return "Mach-O"
+        return None
+    if head[:2] == b"MZ" and len(data) >= 0x40:
+        offset = int.from_bytes(data[0x3C:0x40], "little")
+        if data[offset:offset + 4] == b"PE\x00\x00":
+            return "PE"
+    if head[:4] == b"\x00asm":
+        return "WebAssembly"
+    return None
+
+
 class _Reader:
     def __init__(self, limits):
         self.max_members, self.max_member, self.max_total = limits
@@ -111,8 +133,8 @@ class _Reader:
         if name in self.links:
             raise ArtifactError("duplicate member %r" % name)
         # Never more than what is left of the total, and one byte to see that there is more.
-        data = read(min(self.max_member, self.max_total - self.total) + 1)
-        if len(data) > self.max_member:
+        data = read(self.max_total - self.total + 1)
+        if len(data) > self.max_member and not native_format(data):
             raise ArtifactError("member %r is larger than %d bytes" % (name, self.max_member))
         self.total += len(data)
         if self.total > self.max_total:

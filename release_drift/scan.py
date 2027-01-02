@@ -12,7 +12,7 @@ import json
 import re
 import unicodedata
 
-from .archive import NPM, SDIST, load_json
+from .archive import MAX_MEMBER_BYTES, NPM, SDIST, ArtifactError, load_json, native_format
 
 NPM_INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare")
 STARTUP_MODULES = ("sitecustomize.py", "usercustomize.py")
@@ -28,34 +28,16 @@ _BLOB = re.compile(rb"[A-Za-z0-9+/_-]{%d,}={0,2}" % BLOB_MIN)
 _HEX = re.compile(rb"[0-9A-Fa-f]+")
 
 SOURCE_MAP_FILES = (".js", ".cjs", ".mjs", ".css")
+# Files read as text or JSON, which takes many times their size in memory.
+_READ_AS_TEXT = SOURCE_MAP_FILES + (".pth", "pyproject.toml", "package.json", "metadata", "pkg-info")
+_CHUNK = 16 * 1024 * 1024
+_BREAK = re.compile(rb"[\x00-\x20]")  # in no URL's scheme, host or port
 _SOURCE_MAP = re.compile(rb"(//|/\*)[#@] sourceMappingURL=data:application/json;(?:charset=utf-8;)?"
                          rb"base64,([A-Za-z0-9+/]+={0,2})\s*(\*/)?")
 # Key -> type of its value (or of the list's items) in a version 3 source map.
 _SOURCE_MAP_TEXT = ("file", "sourceRoot", "mappings", "debugId")
 _SOURCE_MAP_LISTS = {"sources": str, "sourcesContent": str, "names": str,
                      "ignoreList": int, "x_google_ignoreList": int}
-
-
-def native_format(data):
-    """Name the executable format the bytes start with, or None."""
-    head = data[:8]
-    if head.startswith(b"\x7fELF"):
-        return "ELF"
-    if head[:4] in (b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe"):
-        return "Mach-O"
-    if head[:4] == b"\xca\xfe\xba\xbe" and len(head) == 8:
-        # Java class files share this magic; their version number is 45 or more,
-        # a universal Mach-O's architecture count is small.
-        if int.from_bytes(head[4:8], "big") < 45:
-            return "Mach-O"
-        return None
-    if head[:2] == b"MZ" and len(data) >= 0x40:
-        offset = int.from_bytes(data[0x3C:0x40], "little")
-        if data[offset:offset + 4] == b"PE\x00\x00":
-            return "PE"
-    if head[:4] == b"\x00asm":
-        return "WebAssembly"
-    return None
 
 
 def pth_detail(data):
@@ -226,6 +208,9 @@ def surfaces(artifact):
     for path in sorted(files):
         data = files[path]
         base = path.rsplit("/", 1)[-1]
+        # A compiled file may be larger, and any file can start like one.
+        if len(data) > MAX_MEMBER_BYTES and path.lower().endswith(_READ_AS_TEXT):
+            raise ArtifactError("member %r is larger than %d bytes" % (path, MAX_MEMBER_BYTES))
         if base.endswith(".pth"):
             out.append(("pth", path, pth_detail(data), True))
         # Python 3.15 and later run the entry points a .start file names (PEP 829).
@@ -267,7 +252,15 @@ def url_hosts(data):
     """Hosts (and ports) after a URL scheme, as found, with ASCII letters lower-cased."""
     if b"://" not in data:
         return
-    text = data.decode("utf-8", "surrogateescape")
+    start = 0
+    while start < len(data):  # in parts: one character can make the whole text four times as large
+        cut = _BREAK.search(data, start + _CHUNK)
+        end = cut.start() if cut else len(data)
+        yield from _hosts_in(data[start:end].decode("utf-8", "surrogateescape"))
+        start = end
+
+
+def _hosts_in(text):
     for match in _URL.finditer(text):
         start = end = match.end()
         while end < len(text) and _host_char(text[end]):

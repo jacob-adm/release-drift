@@ -107,6 +107,16 @@ class ReadArtifact(TempCase):
         with self.assertRaisesRegex(ArtifactError, "more than 1 members"):
             read_artifact(path, limits=(1, 1000, 10 ** 6))
 
+    def test_only_a_compiled_file_may_be_over_the_size_cap(self):
+        elf = b"\x7fELF" + b"\0" * 100
+        path = write_zip(self.path("demo-1.0-py3-none-any.whl"), {"a.so": elf})
+        self.assertEqual(read_artifact(path, limits=(10, 99, 200)).files, {"a.so": elf})
+        with self.assertRaisesRegex(ArtifactError, "uncompressed"):
+            read_artifact(path, limits=(10, 99, 103))
+        path = write_zip(self.path("demo-1.1-py3-none-any.whl"), {"package.json": b"[" * 104})
+        with self.assertRaisesRegex(ArtifactError, "larger than 99 bytes"):
+            read_artifact(path, limits=(10, 99, 200))
+
     def test_repeated_members_count_toward_the_total(self):
         import io
         path = self.path("again.tar.gz")
