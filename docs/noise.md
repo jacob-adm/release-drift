@@ -155,8 +155,8 @@ Both refusals are the hostile-artifact rules in
 
 - **hexdump 3.2 and 3.3** are zip sdists from 2015 and 2016 with their six files at the root
   instead of under one `NAME-VERSION/` directory, which the sdist format requires.
-- **livekit-plugins-krisp-internal 0.2.2** holds a compiled library larger than the 64 MiB
-  per-member limit, which bounds memory use on hostile archives.
+- **livekit-plugins-krisp-internal 0.2.2** holds a compiled library larger than 64 MiB, the limit
+  for one file. From 0.13.1 that limit is not for compiled files.
 
 The pyarrow sdist that the first measurement refused for holding `LICENSE.txt` twice is compared
 from 0.3.0, which reads identical duplicate members once.

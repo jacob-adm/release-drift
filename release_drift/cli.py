@@ -164,10 +164,10 @@ def main(argv=None):
             records = provenance(args.registry, args.name, args.old, args.new)
         else:
             records = source(read_artifact(args.artifact), args.repo, args.ref, args.prefix)
-    except (ArtifactError, CompareError, FetchError, OSError) as exc:
-        sys.stderr.write("release-drift: error: %s\n" % exc)
+    except (ArtifactError, CompareError, FetchError, MemoryError, OSError) as exc:
+        sys.stderr.write("release-drift: error: %s\n" % _why(exc))
         if as_audit:
-            _emit(out, audit.result(audit.target(args.command, args), [], [str(exc)]))
+            _emit(out, audit.result(audit.target(args.command, args), [], [_why(exc)]))
         return 2
     code = 1 if any(is_finding(args.command, r, quiet) for r in records) else 0
     if as_audit:
@@ -225,8 +225,8 @@ def run_lockfile(args, quiet, out):
                     pkg, rebuilt = diff(read_artifact(paths[0]), read_artifact(paths[1])), ()
                 if not args.no_provenance:
                     pkg += provenance(new_reg, name, before, after)
-            except (ArtifactError, CompareError, FetchError, OSError) as exc:
-                records.add((name, before, after, "package", "error", "-", str(exc)))
+            except (ArtifactError, CompareError, FetchError, MemoryError, OSError) as exc:
+                records.add((name, before, after, "package", "error", "-", _why(exc)))
                 failed = True
                 continue
             records.update((name, before, after) + r for r in pkg)
@@ -250,6 +250,10 @@ def run_lockfile(args, quiet, out):
 AT_START = ("pth", "startup", "pyc-only")
 
 
+def _why(exc):
+    return "not enough memory to compare it" if isinstance(exc, MemoryError) else str(exc)
+
+
 def _both(name, before, after, cache, offline):
     """Compare the sdist and the wheels of one PyPI upgrade. Returns (records, those that are only
     information). A file that could not be downloaded or read is an error record, and what the
@@ -257,6 +261,7 @@ def _both(name, before, after, cache, offline):
     records, rebuilt, sdist = [], set(), set()
     jobs, notes = both_pairs(name, before, after, cache, offline)
     for kind, paths, others in jobs:
+        old = new = None  # lets go of the last pair before the next is read
         try:
             old, new = map(read_artifact, paths())
             found = diff(old, new)
@@ -272,8 +277,8 @@ def _both(name, before, after, cache, offline):
                 # was never compared may hold it, and its users are not those of the others.
                 found += [r for path in others() for r in diff(read_artifact(path), new)
                           if r[0] in AT_START]
-        except (ArtifactError, CompareError, FetchError, OSError) as exc:
-            records.append(("package", "error", "-", "%s: %s" % (kind, exc)))
+        except (ArtifactError, CompareError, FetchError, MemoryError, OSError) as exc:
+            records.append(("package", "error", "-", "%s: %s" % (kind, _why(exc))))
             continue
         if kind == "wheel":
             found, quiet = wheel_only(sdist, found, os.path.basename(new.path))

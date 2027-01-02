@@ -3,7 +3,7 @@ import base64
 import json
 import unittest
 
-from release_drift.archive import NPM, SDIST, WHEEL, Artifact
+from release_drift.archive import NPM, SDIST, WHEEL, Artifact, ArtifactError
 from release_drift.scan import native_format, pth_detail, pyproject_findings, strings, surfaces
 
 
@@ -88,6 +88,11 @@ class Surfaces(unittest.TestCase):
     def test_broken_package_json_is_reported(self):
         found = cats(surfaces(art(NPM, {"package.json": b"{"})))
         self.assertEqual(found, [("npm-script", "package.json", "package.json does not parse")])
+
+    def test_a_link_does_not_make_a_large_file_be_read_as_text(self):
+        art = Artifact("demo-1.0.tar.gz", SDIST, {"PKG-INFO": b"", "big.so": b"\x7fELF" + b"\n" * (64 << 20)}, {"x.pth": "big.so"})
+        with self.assertRaisesRegex(ArtifactError, "'x.pth' is larger than"):
+            surfaces(art)
 
     def test_native_formats(self):
         pe = bytearray(b"MZ" + b"\x00" * 0x3E + b"PE\x00\x00")

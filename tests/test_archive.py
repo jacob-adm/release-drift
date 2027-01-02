@@ -107,6 +107,29 @@ class ReadArtifact(TempCase):
         with self.assertRaisesRegex(ArtifactError, "more than 1 members"):
             read_artifact(path, limits=(1, 1000, 10 ** 6))
 
+    def test_only_a_compiled_file_may_be_over_the_size_cap(self):
+        elf = b"\x7fELF" + b"\0" * 100
+        path = write_zip(self.path("demo-1.0-py3-none-any.whl"), {"a.so": elf})
+        self.assertEqual(read_artifact(path, limits=(10, 99, 200)).files, {"a.so": elf})
+        with self.assertRaisesRegex(ArtifactError, "uncompressed"):
+            read_artifact(path, limits=(10, 99, 103))
+        for name, data in (("a.txt", b"[" * 104), ("setup.cfg", elf), ("x.PTH", elf), ("a/package.json", elf),
+                           ("d.dist-info/METADATA", elf), ("a.js", elf)):
+            with self.subTest(name), self.assertRaisesRegex(ArtifactError, "larger than 99 bytes"):
+                read_artifact(write_zip(self.path("demo-1.1-py3-none-any.whl"), {name: data}), limits=(10, 99, 200))
+
+    def test_repeated_members_count_toward_the_total(self):
+        import io
+        path = self.path("again.tar.gz")
+        with tarfile.open(path, "w:gz") as tf:
+            for _ in range(3):
+                info = tarfile.TarInfo("demo-1.0/a")
+                info.size = 100
+                tf.addfile(info, io.BytesIO(b"x" * 100))
+        self.assertEqual(read_artifact(path, limits=(10, 100, 300)).files, {"a": b"x" * 100})
+        with self.assertRaisesRegex(ArtifactError, "uncompressed"):
+            read_artifact(path, limits=(10, 100, 299))
+
     def test_two_top_directories_are_refused(self):
         path = write_tar(self.path("d.tar.gz"), {"a/x": b"", "b/y": b""})
         with self.assertRaisesRegex(ArtifactError, "top-level"):

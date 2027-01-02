@@ -194,6 +194,24 @@ class Command(TempCase):
         self.assertEqual((code, result["errors"], self.rules(result, "high")[0][0]), (1, [], "pth.added"))
         self.assertEqual(self.said(result), ["no sdist of demo 1.1 in the cache"])
 
+    def test_both_reads_a_large_compiled_file(self):
+        elf = b"\x7fELF\x02\x01\x01" + b"\0" * (65 << 20)
+        code, result = self.both(wheel=({"c.so": elf + b"1"}, {"c.so": elf + b"2"}))
+        self.assertEqual((code, result["errors"], self.rules(result)), (0, [], []))
+
+    def test_both_refuses_a_large_text_file_that_starts_like_a_compiled_one(self):
+        code, result = self.both(wheel=({}, {"x.pth": b"\x7fELF" + b"\n" * (65 << 20)}))
+        self.assertEqual(code, 2)
+        self.assertIn("member 'x.pth' is larger than", result["errors"][0]["message"])
+
+    def test_both_without_enough_memory_is_an_error_of_that_file(self):
+        real = cli.read_artifact
+        with mock.patch.object(cli, "read_artifact", lambda p: (_ for _ in ()).throw(MemoryError()) if p.endswith(".whl") else real(p)):
+            code, result = self.both(sdist=({}, {"setup.py": b"import os\n"}))
+        self.assertEqual(code, 2)
+        self.assertIn("wheel: not enough memory to compare it", result["errors"][0]["message"])
+        self.assertEqual(self.rules(result), [("build.added", "setup.py")])
+
     def test_both_when_the_new_version_has_no_wheel(self):
         code, result = self.both(wheel=({}, None))
         self.assertEqual((code, result["errors"], self.said(result)), (0, [], ["no wheel of demo 1.1 in the cache"]))
