@@ -212,6 +212,11 @@ class Command(TempCase):
         code, result = self.both(sdist=(None, {"setup.py": b"import os\n"}))
         self.assertEqual((code, self.rules(result)), (1, [("build.added", "setup.py")]))
 
+    def test_both_a_first_sdist_with_what_the_wheel_had_is_not_a_finding(self):
+        had = {"x.pth": MALICIOUS_PTH}
+        code, result = self.both(sdist=(None, had), wheel=(had, had))
+        self.assertEqual((code, self.rules(result)), (0, []))
+
     def test_both_other_tags_do_not_hide_a_wheel(self):
         bad, linux = {"x.pth": MALICIOUS_PTH}, "cp312-cp312-manylinux_2_17_x86_64"
         for name, args in {
@@ -241,6 +246,10 @@ class Command(TempCase):
                     ("1.1", "1a-" + linux, {}), ("1.1", "1b-" + linux, bad)]),
                 "for a newer Linux": dict(tags=(linux, linux), more=[
                     ("1.1", "cp312-cp312-manylinux_2_28_x86_64", bad)]),
+                "for one more Python": dict(tags=(linux, linux), more=[
+                    ("1.1", "cp311.cp312-cp312-manylinux_2_28_x86_64", bad)]),
+                "for one more ABI": dict(tags=(linux, linux), more=[
+                    ("1.1", "cp312-cp312.abi3-manylinux_2_28_x86_64", bad)]),
                 "already in the sdist, and the first wheel": dict(
                     sdist=(bad, bad), wheel=(None, bad)),
                 "a build number": dict(more=[("1.1", "1-py3-none-any", bad)]),

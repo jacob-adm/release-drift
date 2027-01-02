@@ -225,9 +225,8 @@ _Tag = collections.namedtuple("_Tag", "build python platform group")
 
 def _tag(filename):
     """What a wheel's file name says, read as pip reads it: without regard to case, and with each
-    part a set ("py2.py3"). BUILD is its number and what follows it, as
-    pip orders them. GROUP is "any" for a wheel that
-    installs on every platform, "linux" for Linux on x86-64, otherwise the platforms without their
+    part a set ("py2.py3"). BUILD is its number and what follows it, as pip orders them. GROUP is
+    "any" for a wheel that installs on every platform, "linux" for Linux on x86-64, otherwise the platforms without their
     versions, so that macosx_11_0_arm64 and macosx_12_0_arm64 are one group."""
     parts = filename[:-len(".whl")].lower().split("-")
     build = re.match("([0-9]+)(.*)", parts[2]) if len(parts) > 5 else None
@@ -235,15 +234,15 @@ def _tag(filename):
     group = ("any" if "any" in platform else "linux" if any(
         "linux" in p and p.endswith("x86_64") and not p.startswith("musl") for p in platform)
         else frozenset(re.sub("_[0-9]+_[0-9]+_", "_", p) for p in platform))
-    return _Tag((int(build.group(1)), build.group(2)) if build else (), tuple(frozenset(p.split(".")) for p in parts[-3:-1]),
-                platform, group)
+    return _Tag((int(build.group(1)), build.group(2)) if build else (),
+                tuple(frozenset(p.split(".")) for p in parts[-3:-1]), platform, group)
 
 
 def _pick_wheels(names, olds):
     """The wheels to compare, of a version's wheel NAMES: every one that is for every platform,
-    and those of one Python for Linux on x86-64; if there is neither, one of the rest. Of several, the one with the
-    highest build number (1-cp312-...), as pip prefers it; then one whose Python and platform a
-    wheel of the old version, in OLDS, has."""
+    and those of one Python for Linux on x86-64, also when they are for others too; if there is
+    neither, one of the rest. Of several, the one with the highest build number (1-cp312-...), as
+    pip prefers it; then one whose Python and platform a wheel of the old version, in OLDS, has."""
     known = {_tag(o)[1:] for o in olds}
     pythons = {(t[0], t[2]) for t in known}
 
@@ -253,7 +252,7 @@ def _pick_wheels(names, olds):
     ranked = sorted(sorted(names, key=rank), key=lambda n: _tag(n).build, reverse=True)
     pure = [n for n in ranked if _tag(n).group == "any"]
     linux = [n for n in ranked if _tag(n).group == "linux"]
-    return pure + [n for n in linux if _tag(n).python == _tag(linux[0]).python] or ranked[:1]
+    return pure + [n for n in linux if _tag(n).python[0] & _tag(linux[0]).python[0]] or ranked[:1]
 
 
 def _before(name, was):
