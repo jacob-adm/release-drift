@@ -113,9 +113,10 @@ class ReadArtifact(TempCase):
         self.assertEqual(read_artifact(path, limits=(10, 99, 200)).files, {"a.so": elf})
         with self.assertRaisesRegex(ArtifactError, "uncompressed"):
             read_artifact(path, limits=(10, 99, 103))
-        path = write_zip(self.path("demo-1.1-py3-none-any.whl"), {"package.json": b"[" * 104})
-        with self.assertRaisesRegex(ArtifactError, "larger than 99 bytes"):
-            read_artifact(path, limits=(10, 99, 200))
+        for name, data in (("a.txt", b"[" * 104), ("setup.cfg", elf), ("x.PTH", elf), ("a/package.json", elf),
+                           ("d.dist-info/METADATA", elf), ("a.js", elf)):
+            with self.subTest(name), self.assertRaisesRegex(ArtifactError, "larger than 99 bytes"):
+                read_artifact(write_zip(self.path("demo-1.1-py3-none-any.whl"), {name: data}), limits=(10, 99, 200))
 
     def test_repeated_members_count_toward_the_total(self):
         import io

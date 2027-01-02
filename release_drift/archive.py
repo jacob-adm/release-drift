@@ -25,6 +25,11 @@ except ImportError:  # Python built without lzma
 MAX_MEMBERS = 50000
 MAX_MEMBER_BYTES = 64 * 1024 * 1024  # except a compiled file: one of an ordinary wheel can be 300 MiB
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
+SOURCE_MAP_FILES = (".js", ".cjs", ".mjs", ".css")
+# Files read as text or JSON, which takes many times their size in memory. Any file can start like
+# a compiled one, so these have the limit by their name.
+READ_AS_TEXT = SOURCE_MAP_FILES + (".pth", "pyproject.toml", "package.json", "setup.cfg", "metadata",
+                                   "pkg-info")
 MAX_HEADER_BYTES = 1024 * 1024
 
 WHEEL = "wheel"
@@ -134,7 +139,8 @@ class _Reader:
             raise ArtifactError("duplicate member %r" % name)
         # Never more than what is left of the total, and one byte to see that there is more.
         data = read(self.max_total - self.total + 1)
-        if len(data) > self.max_member and not native_format(data):
+        if len(data) > self.max_member and (
+                not native_format(data) or name.lower().endswith(READ_AS_TEXT)):
             raise ArtifactError("member %r is larger than %d bytes" % (name, self.max_member))
         self.total += len(data)
         if self.total > self.max_total:

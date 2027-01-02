@@ -12,7 +12,8 @@ import json
 import re
 import unicodedata
 
-from .archive import MAX_MEMBER_BYTES, NPM, SDIST, ArtifactError, load_json, native_format
+from .archive import (MAX_MEMBER_BYTES, NPM, READ_AS_TEXT, SDIST, SOURCE_MAP_FILES, ArtifactError,
+                      load_json, native_format)
 
 NPM_INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare")
 STARTUP_MODULES = ("sitecustomize.py", "usercustomize.py")
@@ -27,9 +28,6 @@ _PORT = re.compile(r":[0-9]{1,5}")
 _BLOB = re.compile(rb"[A-Za-z0-9+/_-]{%d,}={0,2}" % BLOB_MIN)
 _HEX = re.compile(rb"[0-9A-Fa-f]+")
 
-SOURCE_MAP_FILES = (".js", ".cjs", ".mjs", ".css")
-# Files read as text or JSON, which takes many times their size in memory.
-_READ_AS_TEXT = SOURCE_MAP_FILES + (".pth", "pyproject.toml", "package.json", "metadata", "pkg-info")
 _CHUNK = 16 * 1024 * 1024
 _BREAK = re.compile(rb"[\x00-\x20]")  # in no URL's scheme, host or port
 _SOURCE_MAP = re.compile(rb"(//|/\*)[#@] sourceMappingURL=data:application/json;(?:charset=utf-8;)?"
@@ -208,8 +206,8 @@ def surfaces(artifact):
     for path in sorted(files):
         data = files[path]
         base = path.rsplit("/", 1)[-1]
-        # A compiled file may be larger, and any file can start like one.
-        if len(data) > MAX_MEMBER_BYTES and path.lower().endswith(_READ_AS_TEXT):
+        # The reader refuses such a file; a link of an sdist can give another one such a name.
+        if len(data) > MAX_MEMBER_BYTES and path.lower().endswith(READ_AS_TEXT):
             raise ArtifactError("member %r is larger than %d bytes" % (path, MAX_MEMBER_BYTES))
         if base.endswith(".pth"):
             out.append(("pth", path, pth_detail(data), True))
