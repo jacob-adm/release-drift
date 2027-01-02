@@ -94,6 +94,21 @@ with either option. Those samples contain almost no attack that works by changin
 replacing a compiled binary, so they cannot show what the options give up on that route. That is
 why both stay findings by default.
 
+## Source packages and wheels together
+
+`release-drift lockfile --type both` on the same 100 pinned PyPI pairs, each as a one-line
+requirements file (`benchmark/lockfile_both.py`, per-pair results in
+`benchmark/lockfile-both-results.json`). The columns count pairs by their most severe finding:
+
+| | `high` | `medium` | Nothing | Error | Downloaded |
+| --- | --- | --- | --- | --- | --- |
+| `--type sdist`, the default | 10 | 6 | 84 | 0 | 403 MB |
+| `--type both` | 10 | 8 | 82 | 0 | 836 MB |
+
+The two more are numpy and pyarrow, whose new wheel has a compiled file under a new name. If a
+changed compiled file and the strings in it counted, as they do with `--type wheel`, 22 more pairs
+would have a finding, not 2. The pairs hold no attack, so this says nothing about what is found.
+
 ## Provenance records
 
 `release-drift provenance` (from 0.6.0) on the same 200 pinned pairs, measured on 26 November 2026

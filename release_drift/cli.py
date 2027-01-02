@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 
@@ -10,8 +11,10 @@ from . import __version__, audit
 from .archive import ArtifactError, read_artifact
 from .compare import OPTIONAL_INFORMATIONAL, CompareError, _git, diff, is_finding, source
 from .fetch import FetchError, fetch
-from .lockfile import LockfileError, artifact_pair, changes, read_lockfile
+from .lockfile import (PYPI, LockfileError, artifact_pair, both_pairs, changes, read_lockfile,
+                       wheel_only)
 from .provenance import provenance
+from .scan import surfaces
 
 _ESCAPES = {"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"}
 # Shown as \uXXXX: line and paragraph separators, and the controls that reorder bidirectional text.
@@ -92,8 +95,9 @@ def _parser():
     k = sub.add_parser("lockfile", help="compare every package a lockfile change upgrades")
     k.add_argument("old", metavar="OLD")
     k.add_argument("new", metavar="NEW")
-    k.add_argument("--type", choices=("sdist", "wheel"), dest="kind", default="sdist",
-                   help="PyPI only: compare sdists (default) or wheels with the same file tag")
+    k.add_argument("--type", choices=("sdist", "wheel", "both"), dest="kind", default="sdist",
+                   help="PyPI only: compare sdists (default), wheels with the same file tag, or "
+                        "both, where the wheel's records are those the sdist does not have")
     k.add_argument("--cache", metavar="DIR",
                    help="keep downloads in DIR and reuse files already there (default: a temporary "
                         "directory, removed afterwards)")
@@ -208,13 +212,17 @@ def run_lockfile(args, quiet, out):
     if old_reg != new_reg:
         return fail("OLD is a %s lockfile and NEW a %s one" % (old_reg, new_reg))
     upgraded, added, removed = changes(old, new)
-    records, failed, found = set(), False, False
+    records, quiet_records, failed, found = set(), set(), False, False
     with tempfile.TemporaryDirectory(prefix="release-drift-") as tmp:
         cache = args.cache or tmp
         for name, before, after in upgraded:
             try:
-                paths = artifact_pair(new_reg, name, before, after, cache, args.kind)
-                pkg = diff(read_artifact(paths[0]), read_artifact(paths[1]))
+                if args.kind == "both" and new_reg == PYPI:
+                    pkg, rebuilt = _both(name, before, after, cache, args.no_provenance)
+                    quiet_records.update((name, before, after) + r for r in rebuilt)
+                else:
+                    paths = artifact_pair(new_reg, name, before, after, cache, args.kind)
+                    pkg, rebuilt = diff(read_artifact(paths[0]), read_artifact(paths[1])), ()
                 if not args.no_provenance:
                     pkg += provenance(new_reg, name, before, after)
             except (ArtifactError, CompareError, FetchError, OSError) as exc:
@@ -222,7 +230,9 @@ def run_lockfile(args, quiet, out):
                 failed = True
                 continue
             records.update((name, before, after) + r for r in pkg)
-            found = found or any(is_finding("diff", r, quiet) for r in pkg)
+            found = found or any(is_finding("diff", r, quiet) for r in pkg
+                                 if r not in rebuilt and r[0] != "package")
+            failed = failed or any(r[:2] == ("package", "error") for r in pkg)
             if not pkg:
                 records.add((name, before, after, "package", "unchanged", "-", "-"))
     records.update((n, "-", v, "package", "added", "-", "not compared") for n, v in added)
@@ -230,14 +240,51 @@ def run_lockfile(args, quiet, out):
     records.update((n, "-", "-", "package", "skipped", "-", reason) for n, reason in skipped)
     code = 2 if failed else 1 if found else 0
     if args.audit_json:
-        _emit(out, _lockfile_result(args, new_reg, records, quiet))
+        _emit(out, _lockfile_result(args, new_reg, records, quiet, quiet_records))
         return code
     out.write(render(records, args.json, LOCK_FIELDS))
     out.flush()
     return code
 
 
-def _lockfile_result(args, registry, records, quiet):
+AT_START = ("pth", "startup", "pyc-only")
+
+
+def _both(name, before, after, cache, offline):
+    """Compare the sdist and the wheels of one PyPI upgrade. Returns (records, those that are only
+    information). A file that could not be downloaded or read is an error record, and what the
+    others show is kept."""
+    records, rebuilt, sdist = [], set(), set()
+    jobs, notes = both_pairs(name, before, after, cache, offline)
+    for kind, paths, others in jobs:
+        try:
+            old, new = map(read_artifact, paths())
+            found = diff(old, new)
+            if old.kind != new.kind:
+                # The same dependencies are in another file, so they are not new.
+                known = {d for cat, _, d, _ in surfaces(old) if cat == "dependency"}
+                found = [r for r in found if r[0] != "dependency" or r[3] not in known]
+                # An sdist may hold a file that its build does not install.
+                found += [(cat, "added", path, d) for cat, path, d, _ in surfaces(new) if cat in AT_START]
+            if kind == "wheel" and any(cat in AT_START for cat, _, _, _ in surfaces(new)):
+                # What runs at every start is known only if each such old wheel had it: one that
+                # was never compared may hold it, and its users are not those of the others.
+                found += [r for path in others() for r in diff(read_artifact(path), new)
+                          if r[0] in AT_START]
+        except (ArtifactError, CompareError, FetchError, OSError) as exc:
+            records.append(("package", "error", "-", "%s: %s" % (kind, exc)))
+            continue
+        if kind == "wheel":
+            found, quiet = wheel_only(sdist, found, os.path.basename(new.path))
+            # A file of the sdist can be named like one in the wheel: that one still counts.
+            rebuilt |= quiet - sdist
+        else:
+            sdist.update(found)
+        records += sorted(found)
+    return records + [("package", "not-compared", "-", text) for text in notes], rebuilt
+
+
+def _lockfile_result(args, registry, records, quiet, quiet_records=()):
     """The audit result for lockfile records: a package that could not be compared is an
     error and is also listed, as info, with its record."""
     findings, errors = [], []
@@ -252,6 +299,6 @@ def _lockfile_result(args, registry, records, quiet):
                 errors.append(prefix + r[6])
             findings.append(audit.finding(row, False, url=url, prefix=prefix))
         else:
-            findings.append(audit.finding(row, is_finding("diff", r[3:], quiet), url=url,
-                                          prefix=prefix))
+            counts = is_finding("diff", r[3:], quiet) and r not in quiet_records
+            findings.append(audit.finding(row, counts, url=url, prefix=prefix))
     return audit.result(audit.target("lockfile", args), findings, errors)

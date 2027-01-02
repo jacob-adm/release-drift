@@ -1,0 +1,2041 @@
+[
+ {
+  "registry": "pypi",
+  "name": "boto3",
+  "old": "1.44.8",
+  "new": "1.44.9",
+  "sdist": {
+   "exit": 1,
+   "bytes": 225526,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 505841,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "packaging",
+  "old": "26.2",
+  "new": "26.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 541546,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 771697,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "typing-extensions",
+  "old": "4.15.0",
+  "new": "4.16.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 222946,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 313131,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "certifi",
+  "old": "2026.10.23",
+  "new": "2026.11.20",
+  "sdist": {
+   "exit": 0,
+   "bytes": 265126,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 528121,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "idna",
+  "old": "3.19",
+  "new": "3.20",
+  "sdist": {
+   "exit": 0,
+   "bytes": 431700,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 569833,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "urllib3",
+  "old": "2.7.0",
+  "new": "2.8.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 892574,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1159378,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "charset-normalizer",
+  "old": "3.5.2",
+  "new": "3.5.3",
+  "sdist": {
+   "exit": 1,
+   "bytes": 362018,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 987451,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "requests",
+  "old": "2.34.1",
+  "new": "2.34.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 285639,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 431799,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "cryptography",
+  "old": "50.0.1",
+  "new": "50.0.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1761004,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 30191899,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "cffi",
+  "old": "2.1.0",
+  "new": "2.1.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1061843,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1499345,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pluggy",
+  "old": "1.6.0",
+  "new": "1.7.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 192716,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.provenance.workflow-changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 240336,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.provenance.workflow-changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyyaml",
+  "old": "6.0.3",
+  "new": "6.0.4",
+  "sdist": {
+   "exit": 1,
+   "bytes": 267296,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 1836455,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pycparser",
+  "old": "3.11",
+  "new": "3.12",
+  "sdist": {
+   "exit": 0,
+   "bytes": 272581,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 386359,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pygments",
+  "old": "2.20.0",
+  "new": "2.21.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 9961320,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 12442618,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "python-dateutil",
+  "old": "3.0.0",
+  "new": "4.0.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 521485,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     2
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 708997,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     2
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "six",
+  "old": "1.16.0",
+  "new": "1.17.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 68072,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 90175,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "setuptools",
+  "old": "84.2.0",
+  "new": "84.2.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 2457945,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 4210024,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pydantic",
+  "old": "2.14.3",
+  "new": "2.14.4",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1852990,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 2841926,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pydantic-core",
+  "old": "2.50.4",
+  "new": "2.50.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1045534,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 5563702,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "click",
+  "old": "8.5.0",
+  "new": "8.5.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 781386,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1032800,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "numpy",
+  "old": "2.5.4",
+  "new": "2.5.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 41740207,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 74188089,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.blob.added",
+     "medium",
+     2
+    ],
+    [
+     "release-drift.native.added",
+     "medium",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "botocore",
+  "old": "1.44.8",
+  "new": "1.44.9",
+  "sdist": {
+   "exit": 0,
+   "bytes": 34390856,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 68181596,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "anyio",
+  "old": "4.15.1",
+  "new": "4.16.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 587937,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 854537,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "annotated-types",
+  "old": "0.7.0",
+  "new": "0.8.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 31974,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 59044,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pytest",
+  "old": "9.1.1",
+  "new": "9.2.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 3433924,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     6
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 4232236,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "iniconfig",
+  "old": "2.3.0",
+  "new": "2.3.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 41712,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 56748,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "typing-inspection",
+  "old": "0.4.4",
+  "new": "0.4.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 158122,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 187746,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "h11",
+  "old": "0.15.0",
+  "new": "0.16.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 201943,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 276934,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "attrs",
+  "old": "25.4.0",
+  "new": "26.1.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1886306,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 2021469,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "markupsafe",
+  "old": "3.0.3",
+  "new": "3.0.4",
+  "sdist": {
+   "exit": 0,
+   "bytes": 234090,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 275483,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "httpx",
+  "old": "0.28.0",
+  "new": "0.28.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 282713,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 429781,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "httpcore",
+  "old": "1.0.8",
+  "new": "1.0.9",
+  "sdist": {
+   "exit": 0,
+   "bytes": 170869,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 328385,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "s3transfer",
+  "old": "0.19.2",
+  "new": "0.19.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 331679,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 512147,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "protobuf",
+  "old": "7.36.1",
+  "new": "7.36.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1025236,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 2071306,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "python-dotenv",
+  "old": "1.2.3",
+  "new": "1.2.4",
+  "sdist": {
+   "exit": 0,
+   "bytes": 119769,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 165815,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyjwt",
+  "old": "2.15.0",
+  "new": "2.15.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 241765,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 309305,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "jinja2",
+  "old": "3.1.5",
+  "new": "3.1.6",
+  "sdist": {
+   "exit": 0,
+   "bytes": 489789,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 759284,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pandas",
+  "old": "3.1.0",
+  "new": "3.1.1",
+  "sdist": {
+   "exit": 1,
+   "bytes": 11869584,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     3
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 36556859,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     3
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "aiobotocore",
+  "old": "3.9.2",
+  "new": "3.10.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1055124,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1260454,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "starlette",
+  "old": "1.9.0",
+  "new": "1.10.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 5466822,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 5627728,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "opentelemetry-api",
+  "old": "1.45.1",
+  "new": "1.45.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 146081,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 266672,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "platformdirs",
+  "old": "4.14.7",
+  "new": "4.14.8",
+  "sdist": {
+   "exit": 0,
+   "bytes": 162335,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 346260,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pillow",
+  "old": "12.3.0",
+  "new": "13.0.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 94083666,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ],
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 108158741,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.blob.added",
+     "medium",
+     37
+    ],
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ],
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ],
+    [
+     "release-drift.native.added",
+     "medium",
+     11
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "uvicorn",
+  "old": "0.53.0",
+  "new": "0.54.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 223164,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 397672,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pathspec",
+  "old": "1.1.0",
+  "new": "1.1.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 269098,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 382690,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "rpds-py",
+  "old": "2026.6.3",
+  "new": "2026.9.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 127999,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 874740,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "fsspec",
+  "old": "2026.7.0",
+  "new": "2026.9.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 650585,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 1078906,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "jsonschema",
+  "old": "4.25.1",
+  "new": "4.26.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 723925,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 904595,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "filelock",
+  "old": "4.2.12",
+  "new": "4.3.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1423036,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1890031,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "jmespath",
+  "old": "1.0.1",
+  "new": "1.1.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 53220,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 93895,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.changed",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "tzdata",
+  "old": "2026.5",
+  "new": "2026.6",
+  "sdist": {
+   "exit": 0,
+   "bytes": 401421,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1097627,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "referencing",
+  "old": "0.36.2",
+  "new": "0.37.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 152780,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 206321,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "tomlkit",
+  "old": "0.15.1",
+  "new": "0.15.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 370651,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 472325,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "jsonschema-specifications",
+  "old": "2025.4.1",
+  "new": "2025.9.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 48368,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 85242,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "multidict",
+  "old": "7.2.0",
+  "new": "7.2.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 739178,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1814723,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "markdown-it-py",
+  "old": "4.2.0",
+  "new": "4.3.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 325155,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     3
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 513793,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     3
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "rich",
+  "old": "14.3.4",
+  "new": "15.0.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 461204,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1082338,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "aiohttp",
+  "old": "3.14.4",
+  "new": "3.14.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 16155891,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 20430354,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "yarl",
+  "old": "1.24.5",
+  "new": "1.25.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 474924,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 825982,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "mdurl",
+  "old": "0.1.1",
+  "new": "0.1.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 17551,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 37609,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "propcache",
+  "old": "0.5.3",
+  "new": "0.5.4",
+  "sdist": {
+   "exit": 0,
+   "bytes": 121150,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 446551,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pip",
+  "old": "26.2.2",
+  "new": "26.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 3797684,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 7568485,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "annotated-doc",
+  "old": "0.0.6",
+  "new": "0.0.7",
+  "sdist": {
+   "exit": 0,
+   "bytes": 21531,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 32110,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "websockets",
+  "old": "17.3",
+  "new": "17.4",
+  "sdist": {
+   "exit": 0,
+   "bytes": 380269,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1257102,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "fastapi",
+  "old": "0.164.0",
+  "new": "0.165.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 1113167,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1430489,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "googleapis-common-protos",
+  "old": "1.75.5",
+  "new": "1.76.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 312763,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 928207,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pytz",
+  "old": "2026.5",
+  "new": "2026.6",
+  "sdist": {
+   "exit": 0,
+   "bytes": 637092,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1649755,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "frozenlist",
+  "old": "1.7.0",
+  "new": "1.8.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 90953,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 559794,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "tqdm",
+  "old": "4.70.0",
+  "new": "4.70.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 967284,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1127667,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyasn1",
+  "old": "0.6.4",
+  "new": "0.6.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 306414,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 475631,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "aiosignal",
+  "old": "1.3.2",
+  "new": "1.4.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 44431,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 59518,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "aiohappyeyeballs",
+  "old": "2.6.2",
+  "new": "2.7.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 47348,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 77448,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "sniffio",
+  "old": "1.3.0",
+  "new": "1.3.1",
+  "sdist": {
+   "exit": 1,
+   "bytes": 37475,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 57875,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pydantic-settings",
+  "old": "2.16.2",
+  "new": "2.16.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 620941,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 785614,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "wrapt",
+  "old": "2.5.1",
+  "new": "2.5.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 370521,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 997263,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "python-multipart",
+  "old": "0.0.33",
+  "new": "0.0.34",
+  "sdist": {
+   "exit": 0,
+   "bytes": 102955,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 167793,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "google-auth",
+  "old": "2.63.0",
+  "new": "2.63.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 815400,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1357387,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyarrow",
+  "old": "26.0.0",
+  "new": "26.0.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 2477418,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 111398833,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.native.added",
+     "medium",
+     3
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "trove-classifiers",
+  "old": "2026.6.1.19",
+  "new": "2026.9.21.13",
+  "sdist": {
+   "exit": 0,
+   "bytes": 34144,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 62587,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "zipp",
+  "old": "4.1.1",
+  "new": "4.1.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 55513,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 76676,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "lxml",
+  "old": "6.1.2",
+  "new": "6.1.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 8421824,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 29352530,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "tenacity",
+  "old": "9.1.4",
+  "new": "9.2.1",
+  "sdist": {
+   "exit": 1,
+   "bytes": 107674,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     2
+    ],
+    [
+     "release-drift.link.added",
+     "medium",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 168910,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.build.added",
+     "high",
+     2
+    ],
+    [
+     "release-drift.link.added",
+     "medium",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "importlib-metadata",
+  "old": "10.1.0",
+  "new": "10.2.0",
+  "sdist": {
+   "exit": 1,
+   "bytes": 140218,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  },
+  "both": {
+   "exit": 1,
+   "bytes": 206548,
+   "errors": [],
+   "findings": [
+    [
+     "release-drift.dependency.added",
+     "medium",
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyasn1-modules",
+  "old": "0.4.1",
+  "new": "0.4.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 617920,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 980716,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "ruff",
+  "old": "0.17.5",
+  "new": "0.17.6",
+  "sdist": {
+   "exit": 0,
+   "bytes": 10742770,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 32001280,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "sqlalchemy",
+  "old": "2.1.8",
+  "new": "2.1.9",
+  "sdist": {
+   "exit": 0,
+   "bytes": 21284632,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 34768582,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "jiter",
+  "old": "0.18.0",
+  "new": "0.19.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 899718,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1573922,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "greenlet",
+  "old": "3.5.5",
+  "new": "3.5.6",
+  "sdist": {
+   "exit": 0,
+   "bytes": 415238,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1660870,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "hatchling",
+  "old": "1.32.4",
+  "new": "1.33.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 116144,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 273642,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "wheel",
+  "old": "0.47.0",
+  "new": "0.48.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 130325,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 195863,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "pyparsing",
+  "old": "3.3.2",
+  "new": "3.3.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 7902061,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 8151262,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "grpcio",
+  "old": "1.85.1",
+  "new": "1.85.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 28194738,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 42974035,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "regex",
+  "old": "2026.11.18",
+  "new": "2026.11.19",
+  "sdist": {
+   "exit": 0,
+   "bytes": 840922,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 4068964,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "truststore",
+  "old": "0.10.4",
+  "new": "0.10.5",
+  "sdist": {
+   "exit": 0,
+   "bytes": 54260,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 91937,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "scipy",
+  "old": "1.18.0",
+  "new": "1.18.1",
+  "sdist": {
+   "exit": 0,
+   "bytes": 61555682,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 132186996,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "grpcio-status",
+  "old": "1.85.1",
+  "new": "1.85.3",
+  "sdist": {
+   "exit": 0,
+   "bytes": 27988,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 57267,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "openai",
+  "old": "3.56.0",
+  "new": "3.57.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 4849583,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 9752510,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "httpx2",
+  "old": "2.16.1",
+  "new": "2.16.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 206825,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 402788,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "watchfiles",
+  "old": "1.2.0",
+  "new": "1.3.0",
+  "sdist": {
+   "exit": 0,
+   "bytes": 216371,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 1122998,
+   "errors": [],
+   "findings": []
+  }
+ },
+ {
+  "registry": "pypi",
+  "name": "httpcore2",
+  "old": "2.16.1",
+  "new": "2.16.2",
+  "sdist": {
+   "exit": 0,
+   "bytes": 140122,
+   "errors": [],
+   "findings": []
+  },
+  "both": {
+   "exit": 0,
+   "bytes": 311221,
+   "errors": [],
+   "findings": []
+  }
+ }
+]
