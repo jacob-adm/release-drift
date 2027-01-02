@@ -29,9 +29,9 @@ Every artifact is treated as hostile. An artifact is refused (exit 2) when it ha
 - two members whose paths name one file on a case-insensitive file system (macOS, Windows: they
   differ only in letter case or Unicode normalization) and whose content differs;
 - for an sdist or npm tarball, members that are not all under one top-level directory;
-- more than 50,000 members (directories included), a member larger than 64 MiB, or more than
-  512 MiB in total once decompressed. Sizes are counted while reading, not taken from the
-  archive's headers;
+- more than 50,000 members (directories included), or more than 512 MiB in total once
+  decompressed, repeated members included. Sizes are counted while reading, not taken from the
+  archive's headers. Comparing two wheels near that size can take 2 GB of memory;
 - a tar extended (pax) header or GNU long name larger than 1 MiB;
 - a zip member name marked as UTF-8 that is not;
 - for an npm package, a `package.json` nested too deeply for Python's JSON parser.

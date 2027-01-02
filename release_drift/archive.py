@@ -23,8 +23,8 @@ except ImportError:  # Python built without lzma
     _DECOMPRESS_ERRORS = (zlib.error,)
 
 MAX_MEMBERS = 50000
-MAX_MEMBER_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_MEMBER_BYTES = MAX_TOTAL_BYTES  # one compiled file of an ordinary wheel can be 300 MiB
 MAX_HEADER_BYTES = 1024 * 1024
 
 WHEEL = "wheel"
@@ -110,9 +110,13 @@ class _Reader:
         name = check_name(name)
         if name in self.links:
             raise ArtifactError("duplicate member %r" % name)
-        data = read(self.max_member + 1)
+        # Never more than what is left of the total, and one byte to see that there is more.
+        data = read(min(self.max_member, self.max_total - self.total) + 1)
         if len(data) > self.max_member:
             raise ArtifactError("member %r is larger than %d bytes" % (name, self.max_member))
+        self.total += len(data)
+        if self.total > self.max_total:
+            raise ArtifactError("artifact is larger than %d bytes uncompressed" % self.max_total)
         if name in self.files:
             # Some build tools write a file twice (pyarrow 26 repeats LICENSE.txt). An identical
             # copy changes nothing; a different one is refused, since tools disagree on which
@@ -120,9 +124,6 @@ class _Reader:
             if self.files[name] != data:
                 raise ArtifactError("duplicate member %r with different content" % name)
             return
-        self.total += len(data)
-        if self.total > self.max_total:
-            raise ArtifactError("artifact is larger than %d bytes uncompressed" % self.max_total)
         self.files[name] = data
 
     def add_link(self, name, target):
